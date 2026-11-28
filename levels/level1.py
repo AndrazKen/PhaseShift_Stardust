@@ -111,18 +111,24 @@ class Level1:
             water.update(dt)
 
         # -----------------------------------------------------------------
-        # 1. PEMBEKUAN AIR OLEH CRYO (Frost Cast / Dash)
+        # 1. PEMBEKUAN AIR OLEH CRYO (Frost Cast / Dash Berjarak)
         # -----------------------------------------------------------------
         if cryo.is_acting:
-            for water in self.water_tiles:
-                water.freeze()
+            freeze_zone = pygame.FRect(
+                cryo.physics.rect.x - 100, cryo.physics.rect.y - 20,
+                cryo.physics.rect.width + 260, cryo.physics.rect.height + 90
+            )
         elif cryo.dash_timer > 0.0:
-            dash_zone = pygame.FRect(
+            freeze_zone = pygame.FRect(
                 cryo.physics.rect.x - 30, cryo.physics.rect.y - 10,
                 cryo.physics.rect.width + 60, cryo.physics.rect.height + 30
             )
+        else:
+            freeze_zone = None
+
+        if freeze_zone is not None:
             for water in self.water_tiles:
-                if dash_zone.colliderect(water.rect):
+                if freeze_zone.colliderect(water.rect):
                     water.freeze()
 
         # -----------------------------------------------------------------
