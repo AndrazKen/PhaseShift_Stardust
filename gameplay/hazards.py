@@ -23,7 +23,22 @@ class HazardSystem:
                     )
                     break
 
-        # 2. Cek tabrakan duri tajam
+        # Lava mematikan bagi kedua karakter; lava hanya aktif jika ada di map.
+        for lava in level.lava_tiles:
+            if ignis.physics.rect.colliderect(lava.rect):
+                on_death_callback(
+                    ignis,
+                    COLOR_IGNIS_GLOW,
+                    "IGNIS TERJATUH KE LAVA!",
+                )
+            if cryo.physics.rect.colliderect(lava.rect):
+                on_death_callback(
+                    cryo,
+                    COLOR_CRYO_GLOW,
+                    "CRYO TERJATUH KE LAVA!",
+                )
+
+        # Cek tabrakan duri tajam.
         for spike in level.spike_tiles:
             if ignis.physics.rect.colliderect(spike):
                 on_death_callback(

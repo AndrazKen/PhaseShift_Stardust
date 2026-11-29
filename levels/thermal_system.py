@@ -8,8 +8,37 @@ import pygame
 import math
 from settings import (
     TILE_SIZE, COLOR_WATER, COLOR_ICE, 
-    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_SOLID
+    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA
 )
+
+class LavaTile:
+    """Lava berbahaya yang dapat ditempatkan sebagai objek titik atau persegi panjang."""
+    def __init__(self, x, y, width=TILE_SIZE, height=TILE_SIZE):
+        self.rect = pygame.FRect(x, y, width, height)
+        self.anim_time = 0.0
+
+    def update(self, dt):
+        self.anim_time += dt
+
+    def draw(self, surface, camera_offset=(0, 0)):
+        ox, oy = camera_offset
+        draw_rect = pygame.Rect(
+            self.rect.x - ox,
+            self.rect.y - oy,
+            self.rect.width,
+            self.rect.height,
+        )
+        pygame.draw.rect(surface, COLOR_LAVA, draw_rect)
+
+        wave_y = draw_rect.top + int(math.sin(self.anim_time * 5.0) * 2.0) + 3
+        pygame.draw.line(
+            surface,
+            (255, 190, 60),
+            (draw_rect.left, wave_y),
+            (draw_rect.right, wave_y),
+            2,
+        )
+
 
 class WaterTile:
     def __init__(self, x, y):

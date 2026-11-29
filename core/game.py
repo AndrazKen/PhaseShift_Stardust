@@ -10,7 +10,8 @@ from settings import (
 from engine.camera import DynamicCamera
 from engine.particles import ParticleManager
 from entities.player import Player, CharacterType
-from levels.level1 import Level1
+from levels.level_render import Level
+from levels.level_load import LEVEL_1_MAP_PATH
 from core.state import GameMode, GameStats
 from core.input_handler import InputHandler
 from gameplay.hazards import HazardSystem
@@ -40,7 +41,8 @@ class Game:
         self.font_sub = pygame.font.SysFont("Segoe UI, Arial", 18)
 
         # Inisialisasi Level & Entitas
-        self.level = Level1()
+        self.level_map_path = LEVEL_1_MAP_PATH
+        self.level = Level(self.level_map_path)
         self.ignis = Player(self.level.spawn_ignis[0], self.level.spawn_ignis[1], CharacterType.IGNIS)
         self.cryo = Player(self.level.spawn_cryo[0], self.level.spawn_cryo[1], CharacterType.CRYO)
         self.camera = DynamicCamera(
@@ -97,13 +99,23 @@ class Game:
         )
         self._reset_character(character, spawn_pos)
 
-    def reset_level(self):
-        """Mereset level 1 dan mengembalikan posisi pemain ke spawn."""
-        self.level = Level1()
+    def load_level(self, map_path):
+        """Memuat map Tiled lain dengan sistem level dan gameplay yang sama."""
+        self.level_map_path = map_path
+        self.level = Level(self.level_map_path)
         self._reset_character(self.ignis, self.level.spawn_ignis)
         self._reset_character(self.cryo, self.level.spawn_cryo)
+        self.camera.world_width = self.level.tilemap.world_width
+        self.camera.world_height = self.level.tilemap.world_height
+        self.camera.x = self.camera.y = 0.0
+        self.camera.target_x = self.camera.target_y = 0.0
         self.particle_manager.clear()
         self.shockwave_flash = 0.0
+
+    def reset_level(self):
+        """Mereset level aktif dan mengembalikan pemain ke titik spawn."""
+        # Reset memuat ulang map yang sedang dimainkan, bukan selalu Level 1.
+        self.load_level(self.level_map_path)
         self.stats.reset()
 
     def update(self, dt, ignis_cmd, cryo_cmd):
@@ -210,7 +222,8 @@ class Game:
                 SCREEN_WIDTH,
                 SCREEN_HEIGHT,
                 self.stats.elapsed_time,
-                self.stats.death_count
+                self.stats.death_count,
+                self.level.display_name,
             )
 
         pygame.display.flip()

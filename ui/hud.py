@@ -60,7 +60,7 @@ class HUD:
 
     # ------------------------------------------------------------------
     def draw(self, screen, current_mode, active_solo_char, elapsed_time, death_count, fps, level):
-        self._draw_header(screen, current_mode, elapsed_time, death_count, fps)
+        self._draw_header(screen, current_mode, elapsed_time, death_count, fps, level)
         self._draw_footer(screen, current_mode, active_solo_char)
         self._draw_puzzle_hint(screen, level)
 
@@ -69,16 +69,19 @@ class HUD:
     def _center_y(panel_rect, surf):
         return panel_rect.y + (panel_rect.height - surf.get_height()) // 2
 
-    def _draw_header(self, screen, current_mode, elapsed_time, death_count, fps):
+    def _draw_header(self, screen, current_mode, elapsed_time, death_count, fps, level):
         y, h = HEADER_Y, HEADER_H
+        title_lbl = self.font_title.render(
+            f"PHASESHIFT - {level.display_name.upper()}", True, COLOR_TITLE
+        )
 
         # strip penyambung di belakang panel
         screen.blit(self.header_strip, (0, y + h // 2 - 3))
 
         # 1) Panel judul (ornamen berlian di kiri & kanan)
         title_rect = self.panel.draw(screen, MARGIN, y, self.title_panel_w, h)
-        screen.blit(self.title_lbl, (title_rect.x + self._title_inner_pad,
-                                     self._center_y(title_rect, self.title_lbl)))
+        screen.blit(title_lbl, (title_rect.x + self._title_inner_pad,
+                                self._center_y(title_rect, title_lbl)))
         if self.ornament:
             oy = title_rect.y + (h - self.ornament.get_height()) // 2
             screen.blit(self.ornament, (title_rect.x + PAD_X, oy))

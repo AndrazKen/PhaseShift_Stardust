@@ -37,7 +37,7 @@ class VictoryModal:
             self._overlay_size = (w, h)
         return self._overlay
 
-    def draw(self, screen, screen_width, screen_height, elapsed_time, death_count):
+    def draw(self, screen, screen_width, screen_height, elapsed_time, death_count, level_name):
         screen.blit(self._get_overlay(screen_width, screen_height), (0, 0))
 
         card_w, card_h = CARD_W, CARD_H
@@ -50,12 +50,18 @@ class VictoryModal:
                         (screen_width // 2 - self.ornament_center.get_width() // 2,
                          cy - self.ornament_center.get_height() // 2 + 1))
 
-        win_title = self.font_banner.render("LEVEL 1 BERHASIL DITAMATKAN!", True, (255, 215, 80))
+        win_title = self.font_banner.render(
+            f"{level_name.upper()} BERHASIL DITAMATKAN!", True, (255, 215, 80)
+        )
         win_sub = self.font_sub.render("Fisika Termodinamika & Kerja Sama Elemen Berjalan Sempurna!", True, (220, 230, 245))
         stat_1 = self.font_main.render(f"Waktu Penyelesaian: {int(elapsed_time)} Detik", True, (150, 220, 255))
         death_color = (255, 120, 120) if death_count > 0 else (120, 255, 140)
         stat_2 = self.font_main.render(f"Jumlah Kematian: {death_count} Kali", True, death_color)
-        restart_hint = self.font_hud.render("Tekan [ R ] untuk Mengulang Level 1 | [ ESC ] Keluar", True, (255, 240, 160))
+        restart_hint = self.font_hud.render(
+            f"Tekan [ R ] untuk Mengulang {level_name} | [ ESC ] Keluar",
+            True,
+            (255, 240, 160),
+        )
 
         screen.blit(win_title, (screen_width // 2 - win_title.get_width() // 2, cy + 30))
         screen.blit(win_sub, (screen_width // 2 - win_sub.get_width() // 2, cy + 85))
