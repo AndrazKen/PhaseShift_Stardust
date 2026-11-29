@@ -27,8 +27,8 @@ class Player:
     def __init__(self, x, y, char_type=CharacterType.IGNIS):
         self.char_type = char_type
         
-        # Hitbox fisik (lebar 32px, tinggi 52px)
-        self.physics = PhysicsBody(x, y, 32, 52)
+        # Hitbox fisik (lebar 24px, tinggi 40px)
+        self.physics = PhysicsBody(x, y, 24, 40)
         
         # State animasi
         self.state = PlayerState.IDLE
@@ -71,7 +71,7 @@ class Player:
             PlayerState.ACTION: f"{action_name}.png",
         }
         
-        target_height = 54  # Proporsional dengan tile 40px
+        target_height = 48  # Proporsional dengan tile 32px
         
         for state, filename in sprite_files.items():
             path = os.path.join(base_dir, filename)
