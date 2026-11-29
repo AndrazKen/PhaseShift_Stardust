@@ -67,6 +67,20 @@ TEMP_FREEZE = 0.0           # Air -> Es
 TEMP_BOIL = 100.0           # Air -> Uap
 TEMP_MELT_OBSIDIAN = 200.0  # Lava membeku di bawah suhu ini
 
+# UI
+MARGIN = 10          # jarak panel dari tepi layar
+HEADER_Y = 6
+HEADER_H = 40
+FOOTER_H = 40
+FOOTER_GAP = 6       # jarak footer dari tepi bawah
+PAD_X = 18           # padding horizontal di dalam panel
+
+COLOR_TITLE = (245, 247, 255)
+COLOR_MODE = (100, 220, 255)
+COLOR_STATS = (235, 240, 250)
+
+CARD_W, CARD_H = 580, 290
+
 # =========================
 # NETWORK MULTIPLAYER
 # =========================
