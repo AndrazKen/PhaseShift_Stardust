@@ -11,7 +11,7 @@ FPS = 60
 TITLE = "Thermodynamic Duo"
 
 # Ukuran Tile Grid
-TILE_SIZE = 40
+TILE_SIZE = 32
 
 # =========================
 # PALET WARNA (RGB)

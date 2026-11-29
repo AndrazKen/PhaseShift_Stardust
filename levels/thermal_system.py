@@ -24,7 +24,7 @@ class WaterTile:
     def melt(self):
         if self.is_frozen:
             self.is_frozen = False
-            self.steam_timer = 0.8  # Efek kepulan uap mendesis
+            self.steam_timer = 0.8 
 
     def update(self, dt):
         if self.steam_timer > 0.0:
@@ -35,25 +35,25 @@ class WaterTile:
         draw_rect = pygame.Rect(self.rect.x - ox, self.rect.y - oy, self.rect.width, self.rect.height)
 
         if self.is_frozen:
-            # Balok Es Kristal Padat
+            # Balok Es Kristal 
             ice_surf = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
             pygame.draw.rect(ice_surf, (160, 225, 255, 230), ice_surf.get_rect(), border_radius=3)
-            # Pola kristal es menyilang berkilau
+            # Pola kristal es bergaris
             pygame.draw.line(ice_surf, (255, 255, 255, 220), (4, 4), (16, 16), 2)
             pygame.draw.line(ice_surf, (255, 255, 255, 180), (draw_rect.width - 16, 4), (draw_rect.width - 4, 16), 2)
             pygame.draw.rect(ice_surf, (210, 245, 255), ice_surf.get_rect(), width=2, border_radius=3)
             surface.blit(ice_surf, draw_rect)
         else:
-            # Cairan Air Beriak Dinamis (Mematikan untuk Ignis!)
+            # Rippling water
             water_surf = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
             pygame.draw.rect(water_surf, (30, 110, 230, 190), water_surf.get_rect())
             
-            # Gelombang air bergerak
+            # Gelombang air
             wave_y = int(math.sin(anim_time * 6.0 + self.anim_offset) * 3.0) + 3
             pygame.draw.line(water_surf, (140, 200, 255, 240), (0, wave_y), (draw_rect.width, wave_y), 2)
             surface.blit(water_surf, draw_rect)
 
-            # Efek uap saat baru saja mencair
+            # Efek uap saat mencair
             if self.steam_timer > 0.0:
                 steam_alpha = int((self.steam_timer / 0.8) * 160)
                 steam_surf = pygame.Surface((draw_rect.width, 16), pygame.SRCALPHA)
@@ -63,7 +63,7 @@ class WaterTile:
 class FrozenBarrier:
     """Tembok Es / Sulur Beku yang menutup penuh lorong (tinggi 2 tile) dari lantai hingga atap."""
     def __init__(self, x, y):
-        # Menutup 2 tile tinggi penuh (80px)
+        # menutup setinggi 2 tile.
         self.rect = pygame.FRect(x, y, TILE_SIZE, TILE_SIZE * 2)
         self.hp = 100.0
         self.is_destroyed = False
@@ -128,7 +128,7 @@ class ThermalCrucible:
         pygame.draw.rect(surface, base_color, draw_rect, border_radius=3)
         pygame.draw.rect(surface, (70, 75, 90), draw_rect, width=2, border_radius=3)
 
-        # Progress bar di bawah altar
+        # Bilah kemajuan di bawah altar.
         bar_w = draw_rect.width - 6
         fill_w = int(bar_w * (self.charge / 100.0))
         bar_rect = pygame.Rect(draw_rect.x + 3, draw_rect.bottom - 6, bar_w, 4)

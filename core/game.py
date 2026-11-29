@@ -5,7 +5,7 @@ Mengatur siklus hidup aplikasi, inisialisasi subsistem, update game loop, dan re
 import pygame
 from settings import (
     SCREEN_WIDTH, SCREEN_HEIGHT, FPS, TITLE,
-    COLOR_BG
+    COLOR_BG, TILE_SIZE
 )
 from engine.camera import DynamicCamera
 from engine.particles import ParticleManager
@@ -43,7 +43,10 @@ class Game:
         self.level = Level1()
         self.ignis = Player(self.level.spawn_ignis[0], self.level.spawn_ignis[1], CharacterType.IGNIS)
         self.cryo = Player(self.level.spawn_cryo[0], self.level.spawn_cryo[1], CharacterType.CRYO)
-        self.camera = DynamicCamera(SCREEN_WIDTH, SCREEN_HEIGHT)
+        self.camera = DynamicCamera(
+            self.level.tilemap.world_width,
+            self.level.tilemap.world_height,
+        )
 
         # Subsistem & Manajer
         self.particle_manager = ParticleManager()
@@ -62,6 +65,13 @@ class Game:
         """Mengembalikan posisi dan status aksi karakter ke kondisi awal."""
         character.physics.rect.x, character.physics.rect.y = spawn_pos
         character.physics.vx, character.physics.vy = 0.0, 0.0
+        # Bersihkan status fisika lama agar tidak terbawa setelah respawn.
+        character.physics.on_ground = False
+        character.physics.on_ice = False
+        character.physics.hit_ceiling = False
+        character.physics.hit_wall = False
+        character.physics.coyote_timer = 0.0
+        character.physics.jump_buffer_timer = 0.0
         character.dash_timer = 0.0
         character.dash_cooldown_timer = 0.0
         character.is_acting = False
@@ -158,7 +168,7 @@ class Game:
 
         # Gambar Grid Halus
         cam_ox, cam_oy = self.camera.offset
-        grid_size = 40
+        grid_size = TILE_SIZE
         for gx in range(0, SCREEN_WIDTH + grid_size, grid_size):
             offset_x = (gx - (cam_ox % grid_size))
             pygame.draw.line(self.screen, (25, 28, 40), (offset_x, 0), (offset_x, SCREEN_HEIGHT), 1)
