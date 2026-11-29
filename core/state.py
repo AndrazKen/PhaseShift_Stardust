@@ -3,6 +3,10 @@ Manajemen mode dan status permainan PhaseShift.
 """
 from entities.player import CharacterType
 
+class ScreenState:
+    MENU = "menu"
+    PLAYING = "playing"
+
 class GameMode:
     COOP_LOCAL = "2-Player Co-op"
     SOLO_SWAP = "1-Player (Solo Swap)"

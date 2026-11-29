@@ -11,11 +11,12 @@ from engine.camera import DynamicCamera
 from engine.particles import ParticleManager
 from entities.player import Player, CharacterType
 from levels.level1 import Level1
-from core.state import GameMode, GameStats
+from core.state import GameMode, GameStats, ScreenState
 from core.input_handler import InputHandler
 from gameplay.hazards import HazardSystem
 from gameplay.mechanics import SynergySystem
 from ui.hud import HUD
+from ui.main_menu import MainMenu
 from ui.toast import ToastManager
 from ui.victory_modal import VictoryModal
 
@@ -54,9 +55,17 @@ class Game:
         self.victory_modal = VictoryModal(self.font_banner, self.font_sub, self.font_main, self.font_hud)
 
         # Status Gameplay
+        self.screen_state = ScreenState.MENU
         self.current_mode = GameMode.COOP_LOCAL
         self.active_solo_char = CharacterType.IGNIS
         self.shockwave_flash = 0.0
+        self.main_menu = MainMenu(
+            self.font_main,
+            self.font_title,
+            self.font_hud,
+            self.font_sub,
+            self.current_mode,
+        )
 
     def _reset_character(self, character, spawn_pos):
         """Mengembalikan posisi dan status aksi karakter ke kondisi awal."""
@@ -210,6 +219,22 @@ class Game:
         self.running = True
         while self.running:
             dt = min(0.05, self.clock.tick(FPS) / 1000.0)
+
+            if self.screen_state == ScreenState.MENU:
+                action = self.main_menu.handle_events(pygame.event.get())
+                if action == "QUIT":
+                    self.running = False
+                    break
+                if action == "START":
+                    self.current_mode = self.main_menu.selected_mode
+                    self.reset_level()
+                    self.screen_state = ScreenState.PLAYING
+                    continue
+
+                self.main_menu.update(dt)
+                self.main_menu.draw(self.screen)
+                pygame.display.flip()
+                continue
 
             ignis_cmd, cryo_cmd = self.input_handler.process_inputs(
                 self.current_mode,
