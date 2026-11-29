@@ -128,7 +128,7 @@ class ThermalCrucible:
         pygame.draw.rect(surface, base_color, draw_rect, border_radius=3)
         pygame.draw.rect(surface, (70, 75, 90), draw_rect, width=2, border_radius=3)
 
-        # Bilah kemajuan di bawah altar.
+        # Progress bar di bawah altar
         bar_w = draw_rect.width - 6
         fill_w = int(bar_w * (self.charge / 100.0))
         bar_rect = pygame.Rect(draw_rect.x + 3, draw_rect.bottom - 6, bar_w, 4)
