@@ -10,25 +10,15 @@ ikon/ornamen dilewati, jadi game tetap jalan.
 import pygame
 from settings import (
     SCREEN_WIDTH, SCREEN_HEIGHT,
-    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW
+    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW,
+    MARGIN, HEADER_Y, HEADER_H, FOOTER_H, FOOTER_GAP, PAD_X,
+    COLOR_TITLE, COLOR_MODE, COLOR_STATS
 )
 from core.state import GameMode
 from ui.ui_assets import Panel, load_image
 from entities.player import CharacterType
 
-
 class HUD:
-    MARGIN = 10          # jarak panel dari tepi layar
-    HEADER_Y = 6
-    HEADER_H = 40
-    FOOTER_H = 40
-    FOOTER_GAP = 6       # jarak footer dari tepi bawah
-    PAD_X = 18           # padding horizontal di dalam panel
-
-    COLOR_TITLE = (245, 247, 255)
-    COLOR_MODE = (100, 220, 255)
-    COLOR_STATS = (235, 240, 250)
-
     def __init__(self, font_main, font_title, font_hud):
         self.font_main = font_main
         self.font_title = font_title
@@ -48,7 +38,7 @@ class HUD:
 
         # --- teks statis (dirender sekali) ---
         self.title_lbl = self.font_title.render(
-            "PHASESHIFT - LEVEL 1: THERMAL GENESIS", True, self.COLOR_TITLE)
+            "PHASESHIFT - LEVEL 1: THERMAL GENESIS", True, COLOR_TITLE)
         self.ignis_tag = self.font_main.render("IGNIS:", True, COLOR_IGNIS_GLOW)
         self.ignis_keys = self.font_hud.render(
             "A/D=Jalan | W/Spasi=Lompat | L-Shift=Dash | S=Heat Stance (Bakar)",
@@ -61,12 +51,12 @@ class HUD:
         # lebar panel judul & statistik tetap, supaya tidak berubah tiap detik
         orn_w = self.ornament.get_width() if self.ornament else 0
         orn_gap = 10 if self.ornament else 0
-        self._title_inner_pad = self.PAD_X + orn_w + orn_gap
+        self._title_inner_pad = PAD_X + orn_w + orn_gap
         self.title_panel_w = self.title_lbl.get_width() + self._title_inner_pad * 2
 
         stats_sample = self.font_hud.render(
-            "Waktu: 9999s  |  Kematian: 999  |  FPS: 999", True, self.COLOR_STATS)
-        self.stats_panel_w = stats_sample.get_width() + self.PAD_X * 2
+            "Waktu: 9999s  |  Kematian: 999  |  FPS: 999", True, COLOR_STATS)
+        self.stats_panel_w = stats_sample.get_width() + PAD_X * 2
 
     # ------------------------------------------------------------------
     def draw(self, screen, current_mode, active_solo_char, elapsed_time, death_count, fps, level):
@@ -80,29 +70,29 @@ class HUD:
         return panel_rect.y + (panel_rect.height - surf.get_height()) // 2
 
     def _draw_header(self, screen, current_mode, elapsed_time, death_count, fps):
-        y, h = self.HEADER_Y, self.HEADER_H
+        y, h = HEADER_Y, HEADER_H
 
         # strip penyambung di belakang panel
         screen.blit(self.header_strip, (0, y + h // 2 - 3))
 
         # 1) Panel judul (ornamen berlian di kiri & kanan)
-        title_rect = self.panel.draw(screen, self.MARGIN, y, self.title_panel_w, h)
+        title_rect = self.panel.draw(screen, MARGIN, y, self.title_panel_w, h)
         screen.blit(self.title_lbl, (title_rect.x + self._title_inner_pad,
                                      self._center_y(title_rect, self.title_lbl)))
         if self.ornament:
             oy = title_rect.y + (h - self.ornament.get_height()) // 2
-            screen.blit(self.ornament, (title_rect.x + self.PAD_X, oy))
+            screen.blit(self.ornament, (title_rect.x + PAD_X, oy))
             screen.blit(self.ornament,
-                        (title_rect.right - self.PAD_X - self.ornament.get_width(), oy))
+                        (title_rect.right - PAD_X - self.ornament.get_width(), oy))
 
         # posisi panel statistik dihitung dulu agar panel mode bisa menghindarinya
-        stats_x = SCREEN_WIDTH - self.MARGIN - self.stats_panel_w
+        stats_x = SCREEN_WIDTH - MARGIN - self.stats_panel_w
 
         # 2) Panel mode (ikon dua pemain + teks): idealnya di tengah layar, tetapi
         #    digeser agar tidak menimpa panel judul (kiri) maupun statistik (kanan)
-        mode_lbl = self.font_main.render(f"Mode: {current_mode} [M]", True, self.COLOR_MODE)
+        mode_lbl = self.font_main.render(f"Mode: {current_mode} [M]", True, COLOR_MODE)
         icon_w = self.icon_players.get_width() + 10 if self.icon_players else 0
-        mode_w = mode_lbl.get_width() + icon_w + self.PAD_X * 2
+        mode_w = mode_lbl.get_width() + icon_w + PAD_X * 2
         gap = 10
         mode_x = SCREEN_WIDTH // 2 - mode_w // 2
         mode_x = min(mode_x, stats_x - gap - mode_w)   # jangan menimpa statistik
@@ -110,31 +100,31 @@ class HUD:
         mode_rect = self.panel.draw(screen, mode_x, y, mode_w, h)
         if self.icon_players:
             screen.blit(self.icon_players,
-                        (mode_rect.x + self.PAD_X,
+                        (mode_rect.x + PAD_X,
                          mode_rect.y + (h - self.icon_players.get_height()) // 2))
-        screen.blit(mode_lbl, (mode_rect.x + self.PAD_X + icon_w,
+        screen.blit(mode_lbl, (mode_rect.x + PAD_X + icon_w,
                                self._center_y(mode_rect, mode_lbl)))
 
         # 3) Panel statistik di kanan (lebar tetap, teks di tengah)
         stats_lbl = self.font_hud.render(
             f"Waktu: {int(elapsed_time)}s  |  Kematian: {death_count}  |  FPS: {int(fps)}",
-            True, self.COLOR_STATS)
+            True, COLOR_STATS)
         stats_rect = self.panel.draw(screen, stats_x, y, self.stats_panel_w, h)
         screen.blit(stats_lbl, (stats_rect.centerx - stats_lbl.get_width() // 2,
                                 self._center_y(stats_rect, stats_lbl)))
 
     # ------------------------------------------------------------------
     def _footer_rect_args(self):
-        x = self.MARGIN
-        w = SCREEN_WIDTH - self.MARGIN * 2
-        y = SCREEN_HEIGHT - self.FOOTER_H - self.FOOTER_GAP
-        return x, y, w, self.FOOTER_H
+        x = MARGIN
+        w = SCREEN_WIDTH - MARGIN * 2
+        y = SCREEN_HEIGHT - FOOTER_H - FOOTER_GAP
+        return x, y, w, FOOTER_H
 
     def _draw_footer(self, screen, current_mode, active_solo_char):
         rect = self.panel.draw(screen, *self._footer_rect_args())
 
         # ikon info di kiri
-        text_x = rect.x + self.PAD_X
+        text_x = rect.x + PAD_X
         if self.icon_info:
             screen.blit(self.icon_info,
                         (text_x, rect.y + (rect.height - self.icon_info.get_height()) // 2))
@@ -145,7 +135,7 @@ class HUD:
         if current_mode == GameMode.COOP_LOCAL:
             ignis_w = self.ignis_tag.get_width() + 8 + self.ignis_keys.get_width()
             cryo_w = self.cryo_tag.get_width() + 8 + self.cryo_keys.get_width()
-            cryo_x = rect.right - self.PAD_X - cryo_w   # blok CRYO rata kanan
+            cryo_x = rect.right - PAD_X - cryo_w   # blok CRYO rata kanan
 
             self._blit_tagged(screen, self.ignis_tag, self.ignis_keys, text_x, rect)
             self._blit_tagged(screen, self.cryo_tag, self.cryo_keys, cryo_x, rect)
@@ -222,7 +212,7 @@ class HUD:
 
         # panel hint tepat di atas footer
         _, footer_y, _, _ = self._footer_rect_args()
-        panel_w = hint_txt.get_width() + self.PAD_X * 2
+        panel_w = hint_txt.get_width() + PAD_X * 2
         panel_h = hint_txt.get_height() + 14
         px = SCREEN_WIDTH // 2 - panel_w // 2
         py = footer_y - 10 - panel_h

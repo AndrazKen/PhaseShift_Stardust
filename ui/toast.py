@@ -4,7 +4,6 @@ dengan bingkai 9-slice (assets/ui/panel_gold.png).
 """
 from ui.ui_assets import Panel
 
-
 class ToastManager:
     def __init__(self, font):
         self.font = font

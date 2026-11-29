@@ -5,10 +5,10 @@ atas, dan garis pemisah. Tanpa aset, tampil dengan gaya gambar biasa.
 """
 import pygame
 from ui.ui_assets import Panel, load_image
+from settings import CARD_W, CARD_H
 
 
 class VictoryModal:
-    CARD_W, CARD_H = 580, 290
 
     def __init__(self, font_banner, font_sub, font_main, font_hud):
         self.font_banner = font_banner
@@ -40,7 +40,7 @@ class VictoryModal:
     def draw(self, screen, screen_width, screen_height, elapsed_time, death_count):
         screen.blit(self._get_overlay(screen_width, screen_height), (0, 0))
 
-        card_w, card_h = self.CARD_W, self.CARD_H
+        card_w, card_h = CARD_W, CARD_H
         cx = screen_width // 2 - card_w // 2
         cy = screen_height // 2 - card_h // 2
         self.panel.draw(screen, cx, cy, card_w, card_h)
