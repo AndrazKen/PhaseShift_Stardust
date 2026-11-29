@@ -1,13 +1,20 @@
 """
-Pengelola Notifikasi Toast: Menampilkan banner pesan popup beranimasi waktu singkat.
+Pengelola Notifikasi Toast: Menampilkan banner pesan popup waktu singkat
+dengan bingkai 9-slice (assets/ui/panel_gold.png).
 """
-import pygame
+from ui.ui_assets import Panel
+
 
 class ToastManager:
     def __init__(self, font):
         self.font = font
         self.message = ""
         self.timer = 0.0
+        self.panel = Panel(
+            "panel_gold.png", border=10,
+            fallback_fill=(30, 35, 50, 235),
+            fallback_border=(255, 210, 100),
+        )
 
     def show(self, message, duration=3.0):
         self.message = message
@@ -22,12 +29,10 @@ class ToastManager:
             return
 
         toast_surf = self.font.render(self.message, True, (255, 255, 255))
-        tw, th = toast_surf.get_width() + 30, toast_surf.get_height() + 16
+        tw, th = toast_surf.get_width() + 36, toast_surf.get_height() + 20
         tx = screen_width // 2 - tw // 2
         ty = 60
 
-        box = pygame.Surface((tw, th), pygame.SRCALPHA)
-        box.fill((30, 35, 50, 235))
-        pygame.draw.rect(box, (255, 210, 100), box.get_rect(), width=2, border_radius=6)
-        screen.blit(box, (tx, ty))
-        screen.blit(toast_surf, (tx + 15, ty + 8))
+        rect = self.panel.draw(screen, tx, ty, tw, th)
+        screen.blit(toast_surf, (rect.centerx - toast_surf.get_width() // 2,
+                                 rect.centery - toast_surf.get_height() // 2))
