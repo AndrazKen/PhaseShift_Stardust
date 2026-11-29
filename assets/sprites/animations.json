@@ -1,0 +1,123 @@
+{
+  "frame_size": [
+    64,
+    64
+  ],
+  "native": true,
+  "facing": "right",
+  "ground_y": 56,
+  "characters": {
+    "ignis": {
+      "sheet": "spritesheet_ignis.png",
+      "sheet_x4": "spritesheet_ignis_x4.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 8,
+          "fps": 8,
+          "loop": true,
+          "label": "IDLE"
+        },
+        "run": {
+          "row": 1,
+          "frames": 8,
+          "fps": 14,
+          "loop": true,
+          "label": "WALK / RUN"
+        },
+        "jump": {
+          "row": 2,
+          "frames": 6,
+          "fps": 12,
+          "loop": false,
+          "label": "JUMP"
+        },
+        "dash": {
+          "row": 3,
+          "frames": 6,
+          "fps": 14,
+          "loop": false,
+          "label": "DASH"
+        },
+        "special": {
+          "row": 4,
+          "frames": 10,
+          "fps": 12,
+          "loop": true,
+          "label": "HEAT STANCE",
+          "loop_start": 4
+        },
+        "fall": {
+          "row": 5,
+          "frames": 6,
+          "fps": 12,
+          "loop": true,
+          "label": "FALL"
+        },
+        "land": {
+          "row": 6,
+          "frames": 4,
+          "fps": 14,
+          "loop": false,
+          "label": "LAND"
+        }
+      }
+    },
+    "cryo": {
+      "sheet": "spritesheet_cryo.png",
+      "sheet_x4": "spritesheet_cryo_x4.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 8,
+          "fps": 8,
+          "loop": true,
+          "label": "IDLE"
+        },
+        "run": {
+          "row": 1,
+          "frames": 8,
+          "fps": 14,
+          "loop": true,
+          "label": "WALK / RUN"
+        },
+        "jump": {
+          "row": 2,
+          "frames": 6,
+          "fps": 12,
+          "loop": false,
+          "label": "JUMP"
+        },
+        "dash": {
+          "row": 3,
+          "frames": 6,
+          "fps": 14,
+          "loop": false,
+          "label": "FROST GLAZE / DASH"
+        },
+        "special": {
+          "row": 4,
+          "frames": 10,
+          "fps": 12,
+          "loop": true,
+          "label": "FROST GLAZE (CAST)",
+          "loop_start": 4
+        },
+        "fall": {
+          "row": 5,
+          "frames": 6,
+          "fps": 12,
+          "loop": true,
+          "label": "FALL"
+        },
+        "land": {
+          "row": 6,
+          "frames": 4,
+          "fps": 14,
+          "loop": false,
+          "label": "LAND"
+        }
+      }
+    }
+  }
+}

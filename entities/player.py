@@ -6,6 +6,7 @@ import pygame
 import os
 import math
 from engine.physics import PhysicsBody
+from engine.sprite_animator import SpriteAnimator
 from settings import (
     COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW,
     COLOR_IGNIS_BODY, COLOR_CRYO_BODY
@@ -22,6 +23,18 @@ class PlayerState:
     FALL = "fall"
     DASH = "dash"
     ACTION = "action"
+    LAND = "land"
+
+
+_STATE_TO_ANIM = {
+    PlayerState.IDLE: "idle",
+    PlayerState.WALK: "run",
+    PlayerState.JUMP: "jump",
+    PlayerState.FALL: "fall",
+    PlayerState.DASH: "dash",
+    PlayerState.ACTION: "special",
+    PlayerState.LAND: "land",
+}
 
 class Player:
     def __init__(self, x, y, char_type=CharacterType.IGNIS):
@@ -33,6 +46,8 @@ class Player:
         # State animasi
         self.state = PlayerState.IDLE
         self.anim_time = 0.0
+        self.was_on_ground = False
+        self.landing_anim_active = False
         
         # Kemampuan Dash
         self.dash_timer = 0.0
@@ -52,42 +67,21 @@ class Player:
         self.glow_color = COLOR_IGNIS_GLOW if char_type == CharacterType.IGNIS else COLOR_CRYO_GLOW
         self.body_color = COLOR_IGNIS_BODY if char_type == CharacterType.IGNIS else COLOR_CRYO_BODY
         
-        # Memuat sprites
-        self.sprites = {}
+        # Memuat spritesheet animasi
+        self.animator = None
         self.load_sprites()
 
     def load_sprites(self):
-        """Memuat sprite pixel-art transparan dan mengubah ukurannya sesuai proporsi."""
+        """Memuat spritesheet pixel-art dan metadata animasinya."""
         project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        base_dir = os.path.join(project_root, "assets", "sprites", self.char_type)
-        action_name = "heat_stance" if self.char_type == CharacterType.IGNIS else "frost_cast"
-        
-        sprite_files = {
-            PlayerState.IDLE: "idle.png",
-            PlayerState.WALK: "walk.png",
-            PlayerState.JUMP: "jump.png",
-            PlayerState.FALL: "fall.png",
-            PlayerState.DASH: "dash.png",
-            PlayerState.ACTION: f"{action_name}.png",
-        }
-        
-        target_height = 48  # Proporsional dengan tile 32px
-        
-        for state, filename in sprite_files.items():
-            path = os.path.join(base_dir, filename)
-            if os.path.exists(path):
-                raw_img = pygame.image.load(path)
-                if pygame.display.get_surface() is not None:
-                    img = raw_img.convert_alpha()
-                else:
-                    img = raw_img
-                w, h = img.get_size()
-                scale_ratio = target_height / max(1, h)
-                target_w = max(1, int(w * scale_ratio))
-                scaled = pygame.transform.smoothscale(img, (target_w, target_height))
-                self.sprites[state] = scaled
-            else:
-                self.sprites[state] = None
+        sprites_dir = os.path.join(project_root, "assets", "sprites")
+        sheet_path = os.path.join(sprites_dir, f"spritesheet_{self.char_type}.png")
+        meta_path = os.path.join(sprites_dir, "animations.json")
+
+        if os.path.exists(sheet_path) and os.path.exists(meta_path):
+            self.animator = SpriteAnimator(sheet_path, meta_path, self.char_type, scale=1.5)
+        else:
+            self.animator = None
 
     def trigger_dash(self):
         """Memicu gerakan dash cepat ke arah karakter menghadap."""
@@ -134,12 +128,16 @@ class Player:
             self.physics.vx = self.dash_dir * self.dash_speed
             self.physics.vy = 0.0  # Melayang di udara saat dash
             # Tambahkan jejak bayangan dash
+            dash_sprite = None
+            if self.animator:
+                bank = self.animator.frames_flip if not self.physics.facing_right else self.animator.frames
+                idx = self.animator.index if self.animator.name == "dash" else 0
+                dash_sprite = bank["dash"][idx]
             self.dash_ghosts.append({
                 "x": self.physics.rect.x,
                 "y": self.physics.rect.y,
                 "alpha": 180,
-                "facing_right": self.physics.facing_right,
-                "state": PlayerState.DASH
+                "sprite": dash_sprite,
             })
         else:
             # Kontrol pergerakan normal jika tidak sedang Heat Stance / Frost Cast
@@ -162,19 +160,36 @@ class Player:
         self.physics.resolve_collisions(dt, solid_tiles, ice_tiles, one_way_platforms)
 
         # 5. Tentukan State Animasi
+        just_landed = (not self.was_on_ground) and self.physics.on_ground
+        self.was_on_ground = self.physics.on_ground
+
         if is_dashing:
+            self.landing_anim_active = False
             self.state = PlayerState.DASH
         elif self.is_acting:
+            self.landing_anim_active = False
             self.state = PlayerState.ACTION
         elif not self.physics.on_ground:
-            if self.physics.vy < 0:
-                self.state = PlayerState.JUMP
-            else:
-                self.state = PlayerState.FALL
+            self.landing_anim_active = False
+            self.state = PlayerState.JUMP if self.physics.vy < 0 else PlayerState.FALL
         elif abs(self.physics.vx) > 20:
+            self.landing_anim_active = False
             self.state = PlayerState.WALK
         else:
-            self.state = PlayerState.IDLE
+            if just_landed:
+                self.landing_anim_active = True
+            if self.landing_anim_active:
+                self.state = PlayerState.LAND
+            else:
+                self.state = PlayerState.IDLE
+
+        if self.animator:
+            self.animator.play(_STATE_TO_ANIM.get(self.state, "idle"))
+            self.animator.update(dt)
+            if self.state == PlayerState.LAND and self.animator.finished:
+                self.landing_anim_active = False
+                self.state = PlayerState.IDLE
+                self.animator.play("idle")
 
         # 6. Update bayangan jejak dash
         for ghost in self.dash_ghosts[:]:
@@ -189,39 +204,25 @@ class Player:
 
         # 1. Gambar jejak bayangan dash (ghosting effect)
         for ghost in self.dash_ghosts:
-            sprite = self.sprites.get(ghost["state"])
-            if sprite:
+            sprite = ghost.get("sprite")
+            if sprite and self.animator:
                 g_img = sprite.copy()
                 g_img.set_alpha(int(ghost["alpha"]))
-                if not ghost["facing_right"]:
-                    g_img = pygame.transform.flip(g_img, True, False)
                 gx = ghost["x"] - ox
                 gy = ghost["y"] - oy
-                # Center sprite di atas hitbox
                 diff_w = (g_img.get_width() - self.physics.rect.width) // 2
-                diff_h = g_img.get_height() - self.physics.rect.height
+                diff_h = self.animator.ground_y - self.physics.rect.height
                 surface.blit(g_img, (gx - diff_w, gy - diff_h))
 
         # 2. Gambar Karakter Utama
-        sprite = self.sprites.get(self.state) or self.sprites.get(PlayerState.IDLE)
-        if sprite:
-            img = sprite
-            # Efek 'breathing/bobbing' lembut saat Idle atau Walk
-            bob_y = 0
-            if self.state == PlayerState.IDLE:
-                bob_y = math.sin(self.anim_time * 5.0) * 2.0
-            elif self.state == PlayerState.WALK:
-                bob_y = abs(math.sin(self.anim_time * 12.0)) * 3.0
-
-            if not self.physics.facing_right:
-                img = pygame.transform.flip(img, True, False)
-
-            # Posisi sprite: diletakkan pas menempel ke dasar hitbox kaki
+        if self.animator:
+            img = self.animator.image(flip=not self.physics.facing_right)
+            # Posisi sprite: horizontal center & kaki menempel tepat di dasar hitbox (ground_y)
             diff_w = (img.get_width() - self.physics.rect.width) // 2
-            diff_h = img.get_height() - self.physics.rect.height
-            surface.blit(img, (draw_x - diff_w, draw_y - diff_h + bob_y))
+            diff_h = self.animator.ground_y - self.physics.rect.height
+            surface.blit(img, (draw_x - diff_w, draw_y - diff_h))
         else:
-            # Fallback jika sprite tidak ditemukan: kotak warna berpendar
+            # Fallback jika spritesheet tidak ditemukan: kotak warna berpendar
             pygame.draw.rect(surface, self.body_color, (draw_x, draw_y, self.physics.rect.width, self.physics.rect.height), border_radius=4)
 
         # 3. Gambar Aura Partikel Kecil

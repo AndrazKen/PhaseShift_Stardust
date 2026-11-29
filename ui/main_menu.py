@@ -11,6 +11,7 @@ from settings import (
     COLOR_TITLE, COLOR_MODE
 )
 from core.state import GameMode
+from engine.sprite_animator import SpriteAnimator
 from ui.ui_assets import Panel, load_image
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,17 +19,21 @@ TEXT_MUTED = (182, 192, 214)
 ACCENT_GOLD = (245, 205, 95)
 DANGER_TEXT = (245, 145, 145)
 
+_POSE_MAP = {
+    "idle": ("idle", 0),
+    "heat_stance": ("special", 5),
+    "frost_cast": ("special", 5),
+}
+
 
 def _load_pose(char_name, pose_name, target_h=116):
-    path = os.path.join(_ROOT, "assets", "sprites", char_name, f"{pose_name}.png")
-    if not os.path.exists(path):
-        return None
-    img = pygame.image.load(path)
-    if pygame.display.get_surface() is not None:
-        img = img.convert_alpha()
-    w, h = img.get_size()
-    scale = target_h / max(1, h)
-    return pygame.transform.scale(img, (max(1, int(w * scale)), target_h))
+    sprites_dir = os.path.join(_ROOT, "assets", "sprites")
+    sheet_path = os.path.join(sprites_dir, f"spritesheet_{char_name}.png")
+    meta_path = os.path.join(sprites_dir, "animations.json")
+    anim_name, frame_idx = _POSE_MAP.get(pose_name, (pose_name, 0))
+    return SpriteAnimator.load_cropped_pose(
+        sheet_path, meta_path, char_name, anim_name, frame_idx, target_h
+    )
 
 
 def _draw_keycap(surface, font, x, y, text, border_color):
