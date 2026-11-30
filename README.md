@@ -48,18 +48,19 @@ Player 2 (Cryo, elemen es):
 Kontrol umum dan mode solo:
 * `M`: Beralih antara mode Co-op Lokal dan Solo Swap
 * `Tab`: Berganti karakter aktif saat berada di mode Solo Swap (tombol gerak, lompat, dash, dan skill mengendalikan karakter yang sedang aktif)
+* `N`: Lanjut ke level berikutnya (saat layar kemenangan muncul dan masih ada level selanjutnya)
 * `R`: Reset level
 * `Esc`: Keluar dari game
 
 Sinergi spesial (Thermal Shockwave):
-* Lakukan dash dengan Ignis dan Cryo ke arah satu sama lain hingga bertabrakan untuk memicu pantulan termal.
+* Lakukan dash dengan Ignis dan Cryo ke arah satu sama lain hingga bertabrakan untuk memicu pantulan termal, efek ledakan VFX, serta menghancurkan tembok obsidian (`ObsidianBarrier`) di sekitarnya.
 
 ## Struktur direktori
 
 * `core/`: Siklus hidup game loop (`Game`), input controller (`InputHandler`), dan manajemen state.
-* `engine/`: Sistem fisika kustom (AABB kinematics, coyote time), kamera dinamis, dan particle manager.
+* `engine/`: Sistem fisika kustom (AABB kinematics, coyote time), kamera dinamis, `ParticleManager`, `SpriteAnimator`, `AudioManager` (`audio.py`), dan `VFXManager` (`vfx.py`).
 * `entities/`: Controller karakter untuk Ignis dan Cryo.
 * `gameplay/`: Deteksi bahaya lingkungan (*hazards*) dan sinergi elemen (*thermal shockwave*).
-* `levels/`: Peta level berbasis matriks ASCII dan sistem termodinamika (Water, Ice, Crucible).
-* `ui/`: Tampilan HUD, notifikasi toast, panduan dinamis, dan layar kemenangan (*victory modal*).
-* `assets/`: Sound synthesizer dan aset sprite pixel-art.
+* `levels/`: Peta Tiled `.tmx` untuk Level 1–5 (`tiled_map.py`, `level_load.py`, `level_render.py`) dan sistem termodinamika (`WaterTile`, `FrozenBarrier`, `ObsidianBarrier`, `LavaTile`, `ThermalCrucible`).
+* `ui/`: Tampilan menu utama, HUD, notifikasi toast, panduan dinamis, dan layar kemenangan (*victory modal*).
+* `assets/`: Peta level Tiled (`maps/`), tileset (`tilesets/`), 29 file audio SFX `.wav` (`sfx/`), aset UI 9-slice (`ui/`), serta sprite pixel-art karakter dan VFX (`sprites/`).
