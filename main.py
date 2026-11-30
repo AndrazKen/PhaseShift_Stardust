@@ -1,10 +1,5 @@
-"""
-====================================================================
-PHASESHIFT: THERMODYNAMIC DUO
-Level 1: "The Awakening" (Fisika Termodinamika Penuh: Air, Es, & Altar Reaktor)
-====================================================================
-Titik masuk utama (Entry Point) game PhaseShift.
-"""
+# Titik masuk utama (Entry Point) game PhaseShift.
+
 import sys
 from core.game import Game
 

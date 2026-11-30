@@ -1,7 +1,5 @@
 from pathlib import Path
 
-from levels.level_render import Level
-
 LEVEL_1_MAP_PATH = (
     Path(__file__).resolve().parent.parent
     / "assets"
@@ -21,4 +19,18 @@ LEVEL_3_MAP_PATH = (
     / "assets"
     / "maps"
     / "level3.tmx"
+)
+
+LEVEL_4_MAP_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "assets"
+    / "maps"
+    / "level4.tmx"
+)
+
+LEVEL_5_MAP_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "assets"
+    / "maps"
+    / "level5.tmx"
 )
