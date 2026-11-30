@@ -174,6 +174,10 @@ class Game:
 
         # Sinergi Karakter (Thermal Shockwave High-Five)
         if SynergySystem.check_thermal_shockwave(self.ignis, self.cryo):
+            self.level.destroy_obsidian_in_shockwave(
+                self.ignis.physics.rect,
+                self.cryo.physics.rect
+            )
             self.shockwave_flash = 0.25
 
         if self.shockwave_flash > 0.0:
