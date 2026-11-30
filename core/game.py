@@ -11,7 +11,7 @@ from engine.camera import DynamicCamera
 from engine.particles import ParticleManager
 from entities.player import Player, CharacterType
 from levels.level_render import Level
-from levels.level_load import LEVEL_1_MAP_PATH
+from levels.level_load import LEVEL_1_MAP_PATH, LEVEL_2_MAP_PATH, LEVEL_3_MAP_PATH
 from core.state import GameMode, GameStats, ScreenState
 from core.input_handler import InputHandler
 from gameplay.hazards import HazardSystem
@@ -42,7 +42,10 @@ class Game:
         self.font_sub = pygame.font.SysFont("Segoe UI, Arial", 18)
 
         # Inisialisasi Level & Entitas
-        self.level_map_path = LEVEL_1_MAP_PATH
+        self.level_paths = [LEVEL_1_MAP_PATH, LEVEL_2_MAP_PATH, LEVEL_3_MAP_PATH]
+        self.current_level_index = 0
+        self.level_map_path = self.level_paths[self.current_level_index]
+
         self.level = Level(self.level_map_path)
         self.ignis = Player(self.level.spawn_ignis[0], self.level.spawn_ignis[1], CharacterType.IGNIS)
         self.cryo = Player(self.level.spawn_cryo[0], self.level.spawn_cryo[1], CharacterType.CRYO)
@@ -171,6 +174,10 @@ class Game:
 
         # Sinergi Karakter (Thermal Shockwave High-Five)
         if SynergySystem.check_thermal_shockwave(self.ignis, self.cryo):
+            self.level.destroy_obsidian_in_shockwave(
+                self.ignis.physics.rect,
+                self.cryo.physics.rect
+            )
             self.shockwave_flash = 0.25
 
         if self.shockwave_flash > 0.0:
@@ -201,6 +208,7 @@ class Game:
         self.level.draw(self.screen, self.camera.offset)
         self.ignis.draw(self.screen, self.camera.offset)
         self.cryo.draw(self.screen, self.camera.offset)
+        self.level.draw_liquid(self.screen, self.camera.offset)
 
         # Gambar Partikel
         self.particle_manager.draw(self.screen, self.camera.offset)
@@ -233,6 +241,9 @@ class Game:
                 self.stats.elapsed_time,
                 self.stats.death_count,
                 self.level.display_name,
+
+                # Tampilkan jika ada next level
+                self.current_level_index + 1 < len(self.level_paths)
             )
 
         pygame.display.flip()
@@ -270,6 +281,15 @@ class Game:
 
             if self.input_handler.should_reset:
                 self.reset_level()
+
+            if self.level.level_completed and self.input_handler.should_advance:
+                next_index = self.current_level_index + 1
+                
+                if next_index < len(self.level_paths):
+                    self.current_level_index = next_index
+                    self.load_level(self.level_paths[next_index])
+                    self.stats.reset()
+                    continue
 
             if self.input_handler.mode_toggled:
                 self.current_mode = (

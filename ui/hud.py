@@ -38,7 +38,7 @@ class HUD:
 
         # --- teks statis (dirender sekali) ---
         self.title_lbl = self.font_title.render(
-            "PHASESHIFT - LEVEL 1: THERMAL GENESIS", True, COLOR_TITLE)
+            "PHASESHIFT - LEVEL 1", True, COLOR_TITLE)
         self.ignis_tag = self.font_main.render("IGNIS:", True, COLOR_IGNIS_GLOW)
         self.ignis_keys = self.font_hud.render(
             "A/D=Jalan | W/Spasi=Lompat | L-Shift=Dash | S=Heat Stance (Bakar)",

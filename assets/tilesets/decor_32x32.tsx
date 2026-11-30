@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <tileset version="1.10" tiledversion="2026.11.23" name="decor_32x32" tilewidth="32" tileheight="32" tilecount="48" columns="16">
- <image source="../tilesets/decor_32x32.png" width="512" height="96"/>
+ <image source="decor_32x32.png" width="512" height="96"/>
+ <tile id="16">
+  <animation>
+   <frame tileid="16" duration="150"/>
+   <frame tileid="17" duration="150"/>
+   <frame tileid="18" duration="150"/>
+  </animation>
+ </tile>
  <tile id="19">
   <animation>
    <frame tileid="19" duration="150"/>

@@ -25,12 +25,12 @@ class HazardSystem:
 
         # Lava mematikan bagi kedua karakter; lava hanya aktif jika ada di map.
         for lava in level.lava_tiles:
-            if ignis.physics.rect.colliderect(lava.rect):
-                on_death_callback(
-                    ignis,
-                    COLOR_IGNIS_GLOW,
-                    "IGNIS TERJATUH KE LAVA!",
-                )
+            # if ignis.physics.rect.colliderect(lava.rect):
+            #     on_death_callback(
+            #         ignis,
+            #         COLOR_IGNIS_GLOW,
+            #         "IGNIS TERJATUH KE LAVA!",
+            #     )
             if cryo.physics.rect.colliderect(lava.rect):
                 on_death_callback(
                     cryo,

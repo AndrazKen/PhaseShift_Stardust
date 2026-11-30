@@ -21,6 +21,7 @@ class InputHandler:
         self.should_reset = False
         self.mode_toggled = False
         self.solo_char_swapped = False
+        self.should_advance = False
 
     def process_inputs(self, current_mode, active_solo_char):
         """
@@ -30,6 +31,7 @@ class InputHandler:
         self.should_quit = False
         self.should_reset = False
         self.mode_toggled = False
+        self.should_advance = False
         self.solo_char_swapped = False
 
         ignis = ActionState()
@@ -39,6 +41,7 @@ class InputHandler:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.should_quit = True
+                
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.should_quit = True
@@ -49,6 +52,10 @@ class InputHandler:
                 elif event.key == pygame.K_TAB:
                     if current_mode == GameMode.SOLO_SWAP:
                         self.solo_char_swapped = True
+
+                # Tombol untuk maju ke level berikutnya
+                elif event.key == pygame.K_n:
+                    self.should_advance = True
 
                 # Tombol Ignis
                 if event.key in (pygame.K_w, pygame.K_SPACE):

@@ -8,7 +8,7 @@ import pygame
 import math
 from settings import (
     TILE_SIZE, COLOR_WATER, COLOR_ICE, 
-    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA
+    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA, COLOR_OBSIDIAN
 )
 
 class LavaTile:
@@ -65,21 +65,57 @@ class WaterTile:
 
         if self.is_frozen:
             # Balok Es Kristal 
-            ice_surf = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
-            pygame.draw.rect(ice_surf, (160, 225, 255, 230), ice_surf.get_rect(), border_radius=3)
+            ice_surf = pygame.Surface(
+                (draw_rect.width, draw_rect.height)
+                , pygame.SRCALPHA
+            )
+            pygame.draw.rect(
+                ice_surf, 
+                (160, 225, 255, 230), 
+                ice_surf.get_rect(), 
+                border_radius=3
+            )
             # Pola kristal es bergaris
-            pygame.draw.line(ice_surf, (255, 255, 255, 220), (4, 4), (16, 16), 2)
-            pygame.draw.line(ice_surf, (255, 255, 255, 180), (draw_rect.width - 16, 4), (draw_rect.width - 4, 16), 2)
-            pygame.draw.rect(ice_surf, (210, 245, 255), ice_surf.get_rect(), width=2, border_radius=3)
+            pygame.draw.line(
+                ice_surf, 
+                (255, 255, 255, 220), 
+                (4, 4), 
+                (16, 16), 2
+            )
+            pygame.draw.line(
+                ice_surf, 
+                (255, 255, 255, 180), 
+                (draw_rect.width - 16, 4), 
+                (draw_rect.width - 4, 16), 2
+            )
+            pygame.draw.rect(
+                ice_surf, 
+                (210, 245, 255), 
+                ice_surf.get_rect(), 
+                width=2, border_radius=3
+            )
             surface.blit(ice_surf, draw_rect)
         else:
             # Rippling water
-            water_surf = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
-            pygame.draw.rect(water_surf, (30, 110, 230, 190), water_surf.get_rect())
+            water_surf = pygame.Surface(
+                (draw_rect.width, draw_rect.height), 
+                pygame.SRCALPHA
+            )
+            pygame.draw.rect(
+                water_surf, 
+                (30, 110, 230, 190), 
+                water_surf.get_rect()
+            )
             
             # Gelombang air
-            wave_y = int(math.sin(anim_time * 6.0 + self.anim_offset) * 3.0) + 3
-            pygame.draw.line(water_surf, (140, 200, 255, 240), (0, wave_y), (draw_rect.width, wave_y), 2)
+            wave_y = int(
+                math.sin (anim_time * 6.0 + self.anim_offset) * 3.0) + 3
+            pygame.draw.line(
+                water_surf, 
+                (140, 200, 255, 240), 
+                (0, wave_y), 
+                (draw_rect.width, wave_y), 2
+            )
             surface.blit(water_surf, draw_rect)
 
             # Efek uap saat mencair
@@ -188,3 +224,51 @@ class ThermalCrucible:
                 (crystal_rect.centerx, crystal_rect.bottom - 3),
                 (crystal_rect.left + 3, crystal_rect.centery),
             ])
+
+class ObsidianBarrier:
+    def __init__(self, x, y):
+        self.rect = pygame.FRect(x, y, TILE_SIZE, TILE_SIZE * 2)
+        self.is_destroyed = False
+
+    def destroy(self):
+        self.is_destroyed = True
+
+    def draw (self, surface, camera_offset=(0, 0)):
+        if self.is_destroyed:
+            return
+
+        ox, oy = camera_offset
+        draw_rect = pygame.Rect(
+            self.rect.x - ox,
+            self.rect.y - oy,
+            self.rect.width,
+            self.rect.height,
+        )
+
+        barrier_surf = pygame.Surface(draw_rect.size, pygame.SRCALPHA)
+        barrier_surf.fill((*COLOR_OBSIDIAN, 240))
+
+        pygame.draw.rect(
+            barrier_surf,
+            (105, 100, 120),
+            barrier_surf.get_rect(),
+            width=2,
+            border_radius=4,
+        )
+
+        pygame.draw.line(
+            barrier_surf,
+            (65, 60, 75),
+            (6, 12),
+            (26, draw_rect.height - 18),
+            3,
+        )
+        pygame.draw.line(
+            barrier_surf,
+            (65, 60, 75),
+            (24, 24),
+            (8, draw_rect.height - 28),
+            3,
+        )
+
+        surface.blit(barrier_surf, draw_rect)

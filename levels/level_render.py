@@ -8,6 +8,7 @@ from levels.thermal_system import (
     LavaTile,
     ThermalCrucible,
     WaterTile,
+    ObsidianBarrier,
 )
 from levels.tiled_map import TiledMap
 
@@ -32,6 +33,8 @@ class Level:
         self.water_tiles = []
         self.lava_tiles = []
         self.barriers = []
+        self.obsidian_barriers = []
+
         self.crucible_ignis = None
         self.crucible_cryo = None
         self.portal_rect = None
@@ -53,40 +56,54 @@ class Level:
 
             if kind == "water":
                 self.water_tiles.append(WaterTile(obj.x, obj.y))
+
             elif kind == "lava":
                 width = obj.width or self.tilemap.data.tilewidth
                 height = obj.height or self.tilemap.data.tileheight
                 self.lava_tiles.append(LavaTile(obj.x, obj.y, width, height))
+
             elif kind == "spike":
                 self.spike_tiles.append(
                     pygame.FRect(obj.x, obj.y, obj.width, obj.height)
                 )
+
             elif kind == "barrier":
                 self.barriers.append(FrozenBarrier(obj.x, obj.y))
+
+            elif kind == "barrier_obsidian":
+                 self.obsidian_barriers.append(ObsidianBarrier(obj.x, obj.y))
+
             elif kind == "altar":
                 element = obj.properties.get("element")
+
                 if element == "ignis":
                     if self.crucible_ignis is not None:
                         raise ValueError("Tiled map has more than one Ignis altar")
                     self.crucible_ignis = ThermalCrucible(obj.x, obj.y, "ignis")
+
                 elif element == "cryo":
                     if self.crucible_cryo is not None:
                         raise ValueError("Tiled map has more than one Cryo altar")
                     self.crucible_cryo = ThermalCrucible(obj.x, obj.y, "cryo")
+
                 else:
                     raise ValueError(
                         f"Altar object {obj.name!r} needs "
                         "element='ignis' or element='cryo'"
                     )
+                
             elif kind == "portal":
                 self.portal_rect = pygame.FRect(
                     obj.x, obj.y, obj.width, obj.height
                 )
+
             elif kind == "spawn_ignis":
                 # Titik spawn Tiled adalah sudut kiri atas hitbox pemain.
                 self.spawn_ignis = (obj.x, obj.y)
+
             elif kind == "spawn_cryo":
                 self.spawn_cryo = (obj.x, obj.y)
+
             else:
                 raise ValueError(
                     f"Unknown or missing kind on Tiled object {obj.name!r}"
@@ -194,11 +211,17 @@ class Level:
             if ignis_in and cryo_in:
                 self.level_completed = True
 
+    # Solid state
     def get_solid_tiles(self):
         solids = list(self.solid_tiles)
         solids.extend(water.rect for water in self.water_tiles if water.is_frozen)
         solids.extend(
             barrier.rect for barrier in self.barriers if not barrier.is_destroyed
+        )
+        solids.extend(
+            barrier.rect
+            for barrier in self.obsidian_barriers
+            if not barrier.is_destroyed
         )
         return solids
 
@@ -208,15 +231,30 @@ class Level:
     def get_one_way_platforms(self):
         return self.one_way_platforms
 
+    def destroy_obsidian_in_shockwave(self, ignis_rect, cryo_rect):
+        center_x = (ignis_rect.centerx + cryo_rect.centerx) / 2
+        center_y = (ignis_rect.centery + cryo_rect.centery) / 2
+        radius = 96
+
+        shock_area = pygame.FRect(
+            center_x - radius,
+            center_y - radius,
+            radius * 2,
+            radius * 2,
+        )
+
+        for barrier in self.obsidian_barriers:
+            if not barrier.is_destroyed and shock_area.colliderect(barrier.rect):
+                barrier.destroy()       
+
     def draw(self, surface, camera_offset=(0, 0)):
         self.tilemap.draw(surface, camera_offset)
 
-        for water in self.water_tiles:
-            water.draw(surface, camera_offset, self.anim_time)
-        for lava in self.lava_tiles:
-            lava.draw(surface, camera_offset)
         for barrier in self.barriers:
             barrier.draw(surface, camera_offset, self.anim_time)
+
+        for barrier in self.obsidian_barriers:
+            barrier.draw(surface, camera_offset)
 
         if self.crucible_ignis:
             self.crucible_ignis.draw(surface, camera_offset, self.anim_time)
@@ -259,3 +297,9 @@ class Level:
                 )
 
             surface.blit(portal_surf, (px - 12, py - 12))
+
+    def draw_liquid(self, surface, camera_offset=(0, 0)):
+       for water in self.water_tiles:
+            water.draw(surface, camera_offset, self.anim_time)
+       for lava in self.lava_tiles:
+            lava.draw(surface, camera_offset)
