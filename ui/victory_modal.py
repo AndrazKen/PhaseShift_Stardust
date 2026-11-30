@@ -37,7 +37,9 @@ class VictoryModal:
             self._overlay_size = (w, h)
         return self._overlay
 
-    def draw(self, screen, screen_width, screen_height, elapsed_time, death_count, level_name):
+    def draw(self, screen, screen_width, screen_height, 
+             elapsed_time, death_count, level_name, has_next_level):
+        
         screen.blit(self._get_overlay(screen_width, screen_height), (0, 0))
 
         card_w, card_h = CARD_W, CARD_H
@@ -57,8 +59,13 @@ class VictoryModal:
         stat_1 = self.font_main.render(f"Waktu Penyelesaian: {int(elapsed_time)} Detik", True, (150, 220, 255))
         death_color = (255, 120, 120) if death_count > 0 else (120, 255, 140)
         stat_2 = self.font_main.render(f"Jumlah Kematian: {death_count} Kali", True, death_color)
+        if has_next_level:
+            hint_text = (f"Tekan [N] Level Berikutnya | [R] Ulangi {level_name} | [ESC] Keluar")
+        else:
+            hint_text = (f"Tekan [R] Ulangi {level_name} | [ESC] Keluar")
+            
         restart_hint = self.font_hud.render(
-            f"Tekan [ R ] untuk Mengulang {level_name} | [ ESC ] Keluar",
+            hint_text,
             True,
             (255, 240, 160),
         )

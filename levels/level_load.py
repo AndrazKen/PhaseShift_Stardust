@@ -10,6 +10,9 @@ LEVEL_1_MAP_PATH = (
     / "level1.tmx"
 )
 
-class Level1(Level):
-    def __init__(self):
-        super().__init__(LEVEL_1_MAP_PATH)
+LEVEL_2_MAP_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "assets"
+    / "maps"
+    / "level2.tmx"
+)
