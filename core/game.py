@@ -11,7 +11,7 @@ from engine.camera import DynamicCamera
 from engine.particles import ParticleManager
 from entities.player import Player, CharacterType
 from levels.level_render import Level
-from levels.level_load import LEVEL_1_MAP_PATH, LEVEL_2_MAP_PATH, LEVEL_3_MAP_PATH
+from levels.level_load import LEVEL_1_MAP_PATH, LEVEL_2_MAP_PATH, LEVEL_3_MAP_PATH, LEVEL_4_MAP_PATH, LEVEL_5_MAP_PATH
 from core.state import GameMode, GameStats, ScreenState
 from core.input_handler import InputHandler
 from gameplay.hazards import HazardSystem
@@ -42,7 +42,7 @@ class Game:
         self.font_sub = pygame.font.SysFont("Segoe UI, Arial", 18)
 
         # Inisialisasi Level & Entitas
-        self.level_paths = [LEVEL_1_MAP_PATH, LEVEL_2_MAP_PATH, LEVEL_3_MAP_PATH]
+        self.level_paths = [LEVEL_1_MAP_PATH, LEVEL_2_MAP_PATH, LEVEL_3_MAP_PATH, LEVEL_4_MAP_PATH, LEVEL_5_MAP_PATH]
         self.current_level_index = 0
         self.level_map_path = self.level_paths[self.current_level_index]
 
