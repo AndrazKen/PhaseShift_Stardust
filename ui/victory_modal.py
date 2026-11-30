@@ -55,9 +55,10 @@ class VictoryModal:
         win_title = self.font_banner.render(
             f"{level_name.upper()} BERHASIL DITAMATKAN!", True, (255, 215, 80)
         )
-        win_sub = self.font_sub.render("Kerja Sama Elemen Berjalan Sempurna!", True, (220, 230, 245))
         if death_count > 0:
             win_sub = self.font_sub.render("Tetap Semangat! Jangan Menyerah!", True, (220, 230, 245))
+        else:
+            win_sub = self.font_sub.render("Kerja Sama Elemen Berjalan Sempurna!", True, (220, 230, 245))
             
         stat_1 = self.font_main.render(f"Waktu Penyelesaian: {int(elapsed_time)} Detik", True, (150, 220, 255))
         death_color = (255, 120, 120) if death_count > 0 else (120, 255, 140)
