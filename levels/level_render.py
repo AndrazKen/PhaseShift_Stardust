@@ -211,10 +211,6 @@ class Level:
     def draw(self, surface, camera_offset=(0, 0)):
         self.tilemap.draw(surface, camera_offset)
 
-        for water in self.water_tiles:
-            water.draw(surface, camera_offset, self.anim_time)
-        for lava in self.lava_tiles:
-            lava.draw(surface, camera_offset)
         for barrier in self.barriers:
             barrier.draw(surface, camera_offset, self.anim_time)
 
@@ -259,3 +255,9 @@ class Level:
                 )
 
             surface.blit(portal_surf, (px - 12, py - 12))
+
+    def draw_liquid(self, surface, camera_offset=(0, 0)):
+       for water in self.water_tiles:
+            water.draw(surface, camera_offset, self.anim_time)
+       for lava in self.lava_tiles:
+            lava.draw(surface, camera_offset)

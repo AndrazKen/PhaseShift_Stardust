@@ -44,6 +44,7 @@ class TiledMap:
                     screen_y = obj.y - offset_y
                     surface.blit(image, (screen_x, screen_y))
 
+    # Animasi torch
     def _tile_image_at(self, gid, animation_time):
         properties = self.data.get_tile_properties_by_gid(gid) or {}
         frames = properties.get("frames", [])

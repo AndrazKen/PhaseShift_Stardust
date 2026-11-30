@@ -63,7 +63,7 @@
   <object id="5" gid="84" x="576" y="192" width="32" height="32"/>
   <object id="6" gid="84" x="352" y="192" width="32" height="32"/>
   <object id="86" gid="69" x="960" y="352" width="32" height="32"/>
-  <object id="98" gid="70" x="960" y="642.667" width="32" height="290.667"/>
+  <object id="98" gid="70" x="960" y="640" width="32" height="288"/>
   <object id="100" gid="73" x="448" y="128" width="32" height="32"/>
   <object id="101" gid="73" x="448" y="160" width="32" height="32"/>
   <object id="102" gid="73" x="448" y="192" width="32" height="32"/>
