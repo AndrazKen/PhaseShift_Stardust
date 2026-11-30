@@ -5,8 +5,10 @@ Mengelola state machine animasi, loading sprite pixel art, dan skill termal.
 import pygame
 import os
 import math
+from engine.audio import get_audio
 from engine.physics import PhysicsBody
 from engine.sprite_animator import SpriteAnimator
+from engine.vfx import VFXManager, VFXSheet
 from settings import (
     COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW,
     COLOR_IGNIS_BODY, COLOR_CRYO_BODY
@@ -67,8 +69,9 @@ class Player:
         self.glow_color = COLOR_IGNIS_GLOW if char_type == CharacterType.IGNIS else COLOR_CRYO_GLOW
         self.body_color = COLOR_IGNIS_BODY if char_type == CharacterType.IGNIS else COLOR_CRYO_BODY
         
-        # Memuat spritesheet animasi
+        # Memuat spritesheet animasi & efek dash trail
         self.animator = None
+        self.dash_trails = VFXManager()
         self.load_sprites()
 
     def load_sprites(self):
@@ -83,6 +86,20 @@ class Player:
         else:
             self.animator = None
 
+        trail_path = os.path.join(sprites_dir, f"dash-trail-{self.char_type}-sheet.png")
+        self.dash_trails.register(
+            "dash_trail",
+            VFXSheet(
+                trail_path,
+                frame_size=(264, 88),
+                total_frames=30,
+                cols=4,
+                fps=30,
+                pivot=(84, 44),
+                support_flip=True,
+            ),
+        )
+
     def trigger_dash(self):
         """Memicu gerakan dash cepat ke arah karakter menghadap."""
         if self.dash_cooldown_timer <= 0.0 and self.dash_timer <= 0.0:
@@ -91,6 +108,14 @@ class Player:
             self.dash_dir = 1 if self.physics.facing_right else -1
             self.physics.vx = self.dash_dir * self.dash_speed
             self.physics.vy = 0.0
+            dash_sfx = "dash_ignis" if self.char_type == CharacterType.IGNIS else "dash_cryo"
+            get_audio().play(dash_sfx)
+            self.dash_trails.spawn(
+                "dash_trail",
+                self.physics.rect.centerx,
+                self.physics.rect.centery,
+                flip_x=(self.dash_dir < 0),
+            )
             return True
         return False
 
@@ -150,7 +175,8 @@ class Player:
         self.physics.update_timers(dt)
         if jump_pressed and not self.is_acting:
             self.physics.queue_jump()
-        self.physics.try_jump()
+        if self.physics.try_jump():
+            get_audio().play("jump")
         
         if jump_released:
             self.physics.cut_jump()
@@ -162,6 +188,8 @@ class Player:
         # 5. Tentukan State Animasi
         just_landed = (not self.was_on_ground) and self.physics.on_ground
         self.was_on_ground = self.physics.on_ground
+        if just_landed:
+            get_audio().play("land", cooldown=0.08)
 
         if is_dashing:
             self.landing_anim_active = False
@@ -191,7 +219,16 @@ class Player:
                 self.state = PlayerState.IDLE
                 self.animator.play("idle")
 
-        # 6. Update bayangan jejak dash
+        # 5b. Efek suara langkah kaki & skill berdurasi
+        if self.state == PlayerState.WALK and self.physics.on_ground:
+            step_sfx = "step_ice" if self.physics.on_ice else "step"
+            get_audio().play(step_sfx, cooldown=0.24)
+
+        action_sfx = "heat_stance" if self.char_type == CharacterType.IGNIS else "frost_cast"
+        get_audio().set_loop(f"action_{self.char_type}", self.is_acting, action_sfx)
+
+        # 6. Update bayangan jejak dash & VFX dash trail
+        self.dash_trails.update(dt)
         for ghost in self.dash_ghosts[:]:
             ghost["alpha"] -= 600 * dt
             if ghost["alpha"] <= 0:
@@ -201,6 +238,9 @@ class Player:
         ox, oy = camera_offset
         draw_x = self.physics.rect.x - ox
         draw_y = self.physics.rect.y - oy
+
+        # 0. Gambar efek dash trail di lintasan
+        self.dash_trails.draw(surface, camera_offset)
 
         # 1. Gambar jejak bayangan dash (ghosting effect)
         for ghost in self.dash_ghosts:

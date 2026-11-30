@@ -11,6 +11,7 @@ from settings import (
     COLOR_TITLE, COLOR_MODE
 )
 from core.state import GameMode
+from engine.audio import get_audio
 from engine.sprite_animator import SpriteAnimator
 from ui.ui_assets import Panel, load_image
 
@@ -237,34 +238,47 @@ class MainMenu:
 
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if diorama_cryo.collidepoint(event.pos):
+                    if not self.diorama_frozen:
+                        get_audio().play("freeze")
                     self.diorama_frozen = True
                 elif diorama_ignis.collidepoint(event.pos):
+                    if self.diorama_frozen:
+                        get_audio().play("melt")
                     self.diorama_frozen = False
 
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
+                    get_audio().play("ui_confirm")
                     return "QUIT"
                 if event.key in (pygame.K_DOWN, pygame.K_TAB):
                     self.focus_idx = (self.focus_idx + 1) % len(self.controls)
                     self._sync_focus()
+                    get_audio().play("ui_click")
                 elif event.key == pygame.K_UP:
                     self.focus_idx = (self.focus_idx - 1) % len(self.controls)
                     self._sync_focus()
+                    get_audio().play("ui_click")
                 elif event.key in (pygame.K_LEFT, pygame.K_RIGHT) and self.focus_idx == 1:
                     self.mode_selector.toggle()
+                    get_audio().play("ui_click")
                 elif event.key == pygame.K_m:
                     self.mode_selector.toggle()
+                    get_audio().play("ui_click")
                 elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
                     ctrl = self.controls[self.focus_idx]
                     if isinstance(ctrl, _ModeSelector):
                         ctrl.toggle()
+                        get_audio().play("ui_click")
                     else:
+                        get_audio().play("ui_confirm")
                         return ctrl.action_id
 
-            self.mode_selector.handle_event(event)
+            if self.mode_selector.handle_event(event):
+                get_audio().play("ui_click")
             for btn in (self.btn_start, self.btn_quit):
                 res = btn.handle_event(event)
                 if res:
+                    get_audio().play("ui_confirm")
                     return res
         return None
 

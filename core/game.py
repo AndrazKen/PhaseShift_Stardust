@@ -2,13 +2,16 @@
 Game Engine Utama PhaseShift:
 Mengatur siklus hidup aplikasi, inisialisasi subsistem, update game loop, dan rendering.
 """
+import os
 import pygame
 from settings import (
     SCREEN_WIDTH, SCREEN_HEIGHT, FPS, TITLE,
     COLOR_BG, TILE_SIZE
 )
+from engine.audio import get_audio
 from engine.camera import DynamicCamera
 from engine.particles import ParticleManager
+from engine.vfx import VFXManager, VFXSheet
 from entities.player import Player, CharacterType
 from levels.level_render import Level
 from levels.level_load import LEVEL_1_MAP_PATH, LEVEL_2_MAP_PATH, LEVEL_3_MAP_PATH, LEVEL_4_MAP_PATH, LEVEL_5_MAP_PATH
@@ -56,6 +59,19 @@ class Game:
 
         # Subsistem & Manajer
         self.particle_manager = ParticleManager()
+        self.vfx_manager = VFXManager()
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.vfx_manager.register(
+            "thermal_shockwave",
+            VFXSheet(
+                os.path.join(root_dir, "assets", "sprites", "thermal-shockwave-sheet.png"),
+                frame_size=(288, 288),
+                total_frames=49,
+                cols=7,
+                fps=30,
+                pivot=(144, 144),
+            ),
+        )
         self.input_handler = InputHandler()
         self.stats = GameStats()
         self.hud = HUD(self.font_main, self.font_title, self.font_hud)
@@ -91,11 +107,13 @@ class Game:
         character.is_acting = False
         character.action_timer = 0.0
         character.dash_ghosts.clear()
+        character.dash_trails.clear()
 
     def trigger_death(self, character, particles_color, reason_text):
         """Menangani eliminasi karakter dan respawn."""
         self.stats.record_death()
         self.toast.show(reason_text, 3.0)
+        get_audio().play("death_burst")
 
         self.particle_manager.spawn_death_burst(
             character.physics.rect.centerx,
@@ -110,9 +128,11 @@ class Game:
             else self.level.spawn_cryo
         )
         self._reset_character(character, spawn_pos)
+        get_audio().play("respawn")
 
     def load_level(self, map_path):
         """Memuat map Tiled lain dengan sistem level dan gameplay yang sama."""
+        get_audio().stop_all_loops()
         self.level_map_path = map_path
         self.level = Level(self.level_map_path)
         self._reset_character(self.ignis, self.level.spawn_ignis)
@@ -122,6 +142,7 @@ class Game:
         self.camera.x = self.camera.y = 0.0
         self.camera.target_x = self.camera.target_y = 0.0
         self.particle_manager.clear()
+        self.vfx_manager.clear()
         self.shockwave_flash = 0.0
 
     def reset_level(self):
@@ -129,6 +150,7 @@ class Game:
         # Reset memuat ulang map yang sedang dimainkan, bukan selalu Level 1.
         self.load_level(self.level_map_path)
         self.stats.reset()
+        get_audio().play("reset")
 
     def update(self, dt, ignis_cmd, cryo_cmd):
         """Memperbarui fisika, level, interaksi bahaya, dan kamera."""
@@ -165,9 +187,20 @@ class Game:
 
         # Update Level Termodinamika
         old_solved = self.level.puzzle_solved
+        old_completed = self.level.level_completed
         self.level.update(dt, self.ignis, self.cryo)
         if not old_solved and self.level.puzzle_solved:
             self.toast.show("KEDUA ALTAR TERISI PENUH! PORTAL KELUAR AKTIF!", 4.0)
+            get_audio().play("portal_on")
+
+        get_audio().set_loop(
+            "portal_loop",
+            self.level.puzzle_solved and not self.level.level_completed,
+            "portal_loop",
+        )
+        if not old_completed and self.level.level_completed:
+            get_audio().stop_all_loops()
+            get_audio().play("victory")
 
         # Cek Bahaya Lingkungan (Air cair & Duri)
         HazardSystem.check_hazards(self.level, self.ignis, self.cryo, self.trigger_death)
@@ -178,13 +211,18 @@ class Game:
                 self.ignis.physics.rect,
                 self.cryo.physics.rect
             )
+            mid_x = (self.ignis.physics.rect.centerx + self.cryo.physics.rect.centerx) * 0.5
+            mid_y = (self.ignis.physics.rect.centery + self.cryo.physics.rect.centery) * 0.5
+            self.vfx_manager.spawn("thermal_shockwave", mid_x, mid_y)
             self.shockwave_flash = 0.25
+            get_audio().play("shockwave")
 
         if self.shockwave_flash > 0.0:
             self.shockwave_flash = max(0.0, self.shockwave_flash - dt)
 
-        # Update Partikel & UI Toast
+        # Update Partikel, VFX & UI Toast
         self.particle_manager.update(dt)
+        self.vfx_manager.update(dt)
         self.toast.update(dt)
 
         # Update Kamera
@@ -210,8 +248,9 @@ class Game:
         self.cryo.draw(self.screen, self.camera.offset)
         self.level.draw_liquid(self.screen, self.camera.offset)
 
-        # Gambar Partikel
+        # Gambar Partikel & VFX
         self.particle_manager.draw(self.screen, self.camera.offset)
+        self.vfx_manager.draw(self.screen, self.camera.offset)
 
         # Efek Kilatan Shockwave
         if self.shockwave_flash > 0.0:
@@ -297,6 +336,7 @@ class Game:
                     if self.current_mode == GameMode.COOP_LOCAL
                     else GameMode.COOP_LOCAL
                 )
+                get_audio().play("ui_click")
 
             if self.input_handler.solo_char_swapped:
                 self.active_solo_char = (
@@ -304,6 +344,7 @@ class Game:
                     if self.active_solo_char == CharacterType.IGNIS
                     else CharacterType.IGNIS
                 )
+                get_audio().play("swap")
 
             if not self.level.level_completed:
                 self.update(dt, ignis_cmd, cryo_cmd)

@@ -2,6 +2,7 @@
 Pengelola Notifikasi Toast: Menampilkan banner pesan popup waktu singkat
 dengan bingkai 9-slice (assets/ui/panel_gold.png).
 """
+from engine.audio import get_audio
 from ui.ui_assets import Panel
 
 class ToastManager:
@@ -18,6 +19,7 @@ class ToastManager:
     def show(self, message, duration=3.0):
         self.message = message
         self.timer = duration
+        get_audio().play("toast", cooldown=0.2)
 
     def update(self, dt):
         if self.timer > 0.0:

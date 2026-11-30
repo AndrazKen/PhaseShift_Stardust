@@ -6,6 +6,7 @@ Sistem Interaksi Fisika Termal Real-Time untuk Level 1:
 """
 import pygame
 import math
+from engine.audio import get_audio
 from settings import (
     TILE_SIZE, COLOR_WATER, COLOR_ICE, 
     COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA, COLOR_OBSIDIAN
@@ -48,12 +49,15 @@ class WaterTile:
         self.steam_timer = 0.0
 
     def freeze(self):
-        self.is_frozen = True
+        if not self.is_frozen:
+            self.is_frozen = True
+            get_audio().play("freeze", cooldown=0.12)
 
     def melt(self):
         if self.is_frozen:
             self.is_frozen = False
-            self.steam_timer = 0.8 
+            self.steam_timer = 0.8
+            get_audio().play("melt", cooldown=0.12)
 
     def update(self, dt):
         if self.steam_timer > 0.0:
@@ -138,7 +142,9 @@ class FrozenBarrier:
             self.hp = max(0.0, self.hp - amount)
             if self.hp <= 0.0:
                 self.is_destroyed = True
+                get_audio().play("barrier_break")
                 return True
+            get_audio().play("barrier_crack", cooldown=0.22)
         return False
 
     def draw(self, surface, camera_offset, anim_time):
@@ -174,6 +180,7 @@ class ThermalCrucible:
 
     def update(self, dt, player_channeling):
         self.is_channeling = player_channeling
+        was_full = self.is_fully_charged
         if player_channeling:
             self.charge = min(100.0, self.charge + 55.0 * dt)
         else:
@@ -182,6 +189,15 @@ class ThermalCrucible:
 
         if self.charge >= 100.0:
             self.is_fully_charged = True
+
+        charge_sfx = f"charge_{self.type}"
+        get_audio().set_loop(
+            charge_sfx,
+            player_channeling and not self.is_fully_charged,
+            charge_sfx,
+        )
+        if not was_full and self.is_fully_charged:
+            get_audio().play("altar_full")
 
     def draw(self, surface, camera_offset, anim_time):
         ox, oy = camera_offset
@@ -231,7 +247,9 @@ class ObsidianBarrier:
         self.is_destroyed = False
 
     def destroy(self):
-        self.is_destroyed = True
+        if not self.is_destroyed:
+            self.is_destroyed = True
+            get_audio().play("barrier_break")
 
     def draw (self, surface, camera_offset=(0, 0)):
         if self.is_destroyed:
