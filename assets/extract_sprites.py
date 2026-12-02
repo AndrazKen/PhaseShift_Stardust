@@ -3,11 +3,15 @@ Script ekstraksi sprite pixel-perfect dari concept art PhaseShift.
 Memisahkan karakter murni dari label teks dan judul.
 """
 from PIL import Image
+from pathlib import Path
 import numpy as np
 import os
 
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS_DIR = ROOT / "assets"
+
 def extract_sprites():
-    src_path = "C:/PhaseShift/assets/characters_concept.jpg"
+    src_path = ASSETS_DIR / "characters_concept.jpg"
     img = Image.open(src_path).convert("RGBA")
     arr = np.array(img, dtype=np.float32)
 
@@ -40,23 +44,27 @@ def extract_sprites():
         ("fall", (895, 340, 981, 505)),
     ]
 
-    os.makedirs("C:/PhaseShift/assets/sprites/ignis", exist_ok=True)
+    ignis_dir = ASSETS_DIR / "sprites" / "ignis"
+    cryo_dir = ASSETS_DIR / "sprites" / "cryo"
+
+    ignis_dir.mkdir(parents=True, exist_ok=True)
+    cryo_dir.mkdir(parents=True, exist_ok=True)
+    
     for name, box in ignis_boxes:
         crop = clean_img.crop(box)
         bbox = crop.getbbox()
         if bbox:
             crop = crop.crop(bbox)
-        out_path = f"C:/PhaseShift/assets/sprites/ignis/{name}.png"
+        out_path = ignis_dir / f"{name}.png"
         crop.save(out_path)
         print(f"Ignis [{name:11s}]: {crop.size} -> {out_path}")
 
-    os.makedirs("C:/PhaseShift/assets/sprites/cryo", exist_ok=True)
     for name, box in cryo_boxes:
         crop = clean_img.crop(box)
         bbox = crop.getbbox()
         if bbox:
             crop = crop.crop(bbox)
-        out_path = f"C:/PhaseShift/assets/sprites/cryo/{name}.png"
+        out_path = cryo_dir / f"{name}.png"
         crop.save(out_path)
         print(f"Cryo  [{name:11s}]: {crop.size} -> {out_path}")
 
