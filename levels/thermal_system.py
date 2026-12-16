@@ -150,24 +150,67 @@ class FrozenBarrier:
     def draw(self, surface, camera_offset, anim_time):
         if self.is_destroyed:
             return
-        ox, oy = camera_offset
-        draw_rect = pygame.Rect(self.rect.x - ox, self.rect.y - oy, self.rect.width, self.rect.height)
 
-        barrier_surf = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
+        ox, oy = camera_offset
+        draw_rect = pygame.Rect(
+            self.rect.x - ox,
+            self.rect.y - oy,
+            self.rect.width,
+            self.rect.height,
+        )
+
+        ice_surf = pygame.Surface(
+            (draw_rect.width, draw_rect.height),
+            pygame.SRCALPHA,
+        )
+
         ratio = self.hp / 100.0
-        barrier_surf.fill((60, 160, 180, int(230 * ratio)))
-        pygame.draw.rect(barrier_surf, (190, 245, 255), barrier_surf.get_rect(), width=2, border_radius=4)
+        ice_surf.fill((100, 190, 255, int(180 * ratio)))
+
+        pygame.draw.rect(
+            ice_surf,
+            (180, 240, 255, 220),
+            ice_surf.get_rect(),
+            width=2,
+            border_radius=3,
+        )
+
+        pygame.draw.line(
+            ice_surf,
+            (255, 255, 255, 200),
+            (5, 5),
+            (15, 15),
+            2,
+        )
+        pygame.draw.line(
+            ice_surf,
+            (255, 255, 255, 180),
+            (draw_rect.width - 15, 5),
+            (draw_rect.width - 5, 15),
+            2,
+        )
+
+        surface.blit(ice_surf, draw_rect)
+        # if self.is_destroyed:
+        #     return
+        # ox, oy = camera_offset
+        # draw_rect = pygame.Rect(self.rect.x - ox, self.rect.y - oy, self.rect.width, self.rect.height)
+
+        # barrier_surf = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
+        # ratio = self.hp / 100.0
+        # barrier_surf.fill((60, 160, 180, int(230 * ratio)))
+        # pygame.draw.rect(barrier_surf, (190, 245, 255), barrier_surf.get_rect(), width=2, border_radius=4)
         
-        # Garis pola akar sulur es membeku
-        pygame.draw.line(barrier_surf, (40, 90, 80), (6, 12), (26, draw_rect.height - 18), 3)
-        pygame.draw.line(barrier_surf, (40, 90, 80), (24, 24), (8, draw_rect.height - 28), 3)
+        # # Garis pola akar sulur es membeku
+        # pygame.draw.line(barrier_surf, (40, 90, 80), (6, 12), (26, draw_rect.height - 18), 3)
+        # pygame.draw.line(barrier_surf, (40, 90, 80), (24, 24), (8, draw_rect.height - 28), 3)
         
-        # Retakan saat dipanaskan Ignis
-        if ratio < 0.85:
-            pygame.draw.line(barrier_surf, (255, 255, 255), (10, 20), (22, 38), 2)
-            pygame.draw.line(barrier_surf, (255, 200, 120), (14, 50), (24, 65), 2)
+        # # Retakan saat dipanaskan Ignis
+        # if ratio < 0.85:
+        #     pygame.draw.line(barrier_surf, (255, 255, 255), (10, 20), (22, 38), 2)
+        #     pygame.draw.line(barrier_surf, (255, 200, 120), (14, 50), (24, 65), 2)
             
-        surface.blit(barrier_surf, draw_rect)
+        # surface.blit(barrier_surf, draw_rect)
 
 class ThermalCrucible:
     """Altar Reaktor Termal: Ignis menahan Heat Stance, Cryo menahan Frost Cast."""

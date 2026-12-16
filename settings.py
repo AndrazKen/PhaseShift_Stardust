@@ -8,7 +8,7 @@ Konfigurasi dan konstanta global untuk game PhaseShift.
 SCREEN_WIDTH = 1280
 SCREEN_HEIGHT = 720
 FPS = 60
-TITLE = "Thermodynamic Duo"
+TITLE = "PhaseShift"
 
 # Ukuran Tile Grid
 TILE_SIZE = 32
