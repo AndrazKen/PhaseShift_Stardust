@@ -22,6 +22,8 @@ class InputHandler:
         self.mode_toggled = False
         self.solo_char_swapped = False
         self.should_advance = False
+        self.should_skip_level = False
+        self.should_skip_back = False
 
     def process_inputs(self, current_mode, active_solo_char):
         """
@@ -32,12 +34,14 @@ class InputHandler:
         self.should_reset = False
         self.mode_toggled = False
         self.should_advance = False
+        self.should_skip_level = False
+        self.should_skip_back = False
         self.solo_char_swapped = False
 
         ignis = ActionState()
         cryo = ActionState()
 
-        # 1. Event Polling (Diskrit)
+        # 1. Event Polling
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.should_quit = True
@@ -52,6 +56,12 @@ class InputHandler:
                 elif event.key == pygame.K_TAB:
                     if current_mode == GameMode.SOLO_SWAP:
                         self.solo_char_swapped = True
+
+                # Skipping level for testing
+                elif event.key == pygame.K_9:
+                    self.should_skip_level = True
+                elif event.key == pygame.K_8:
+                    self.should_skip_back = True
 
                 # Tombol untuk maju ke level berikutnya
                 elif event.key == pygame.K_n:

@@ -144,12 +144,14 @@
   <object id="48" name="Barrier" x="224" y="512">
    <properties>
     <property name="kind" value="barrier"/>
+    <property name="visual_gid" type="int" value="62"/>
    </properties>
    <point/>
   </object>
   <object id="99" name="Barrier" x="192" y="256">
    <properties>
     <property name="kind" value="barrier"/>
+    <property name="visual_gid" type="int" value="62"/>
    </properties>
    <point/>
   </object>

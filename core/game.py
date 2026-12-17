@@ -33,6 +33,11 @@ class Game:
             (SCREEN_WIDTH, SCREEN_HEIGHT),
             pygame.RESIZABLE | pygame.SCALED    
         )
+
+        # Game Icon
+        icon = pygame.image.load(os.path.join("assets", "sprites", "ignis", "walk.png"))
+        pygame.display.set_icon(icon)
+
         pygame.display.set_caption(TITLE)
         self.clock = pygame.time.Clock()
         self.running = False
@@ -320,6 +325,30 @@ class Game:
 
             if self.input_handler.should_reset:
                 self.reset_level()
+
+            # Press 9 to skip to the next level (for testing purposes)
+            if self.input_handler.should_skip_level:
+                next_index = self.current_level_index + 1
+
+                if next_index < len(self.level_paths):
+                    self.current_level_index = next_index
+                    self.load_level(self.level_paths[next_index])
+                    self.stats.reset()
+                    continue
+                else:
+                    # For final level, if skip is pressed, mark the level as completed to show victory modal
+                    self.puzzle_solved = True
+                    self.level.level_completed = True
+
+            # Press 8 to skip back to the previous level
+            if self.input_handler.should_skip_back:
+                prev_index = self.current_level_index - 1
+
+                if prev_index >= 0:
+                    self.current_level_index = prev_index
+                    self.load_level(self.level_paths[prev_index])
+                    self.stats.reset()
+                    continue
 
             if self.level.level_completed and self.input_handler.should_advance:
                 next_index = self.current_level_index + 1

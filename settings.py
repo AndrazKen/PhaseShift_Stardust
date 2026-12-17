@@ -8,7 +8,7 @@ Konfigurasi dan konstanta global untuk game PhaseShift.
 SCREEN_WIDTH = 1280
 SCREEN_HEIGHT = 720
 FPS = 60
-TITLE = "Thermodynamic Duo"
+TITLE = "PhaseShift"
 
 # Ukuran Tile Grid
 TILE_SIZE = 32
@@ -31,8 +31,8 @@ COLOR_CRYO_CORE = (220, 250, 255)
 
 # Material Lingkungan
 COLOR_SOLID = (60, 65, 80)
-COLOR_WATER = (30, 100, 220, 180)
-COLOR_ICE = (180, 230, 255, 230)
+COLOR_WATER = (30, 110, 230, 190)
+COLOR_ICE = (160, 225, 255, 230)
 COLOR_STEAM = (220, 230, 240, 120)
 COLOR_LAVA = (230, 50, 10)
 COLOR_OBSIDIAN = (35, 30, 45)
@@ -66,6 +66,7 @@ TEMP_AMBIENT = 20.0         # °C
 TEMP_FREEZE = 0.0           # Air -> Es
 TEMP_BOIL = 100.0           # Air -> Uap
 TEMP_MELT_OBSIDIAN = 200.0  # Lava membeku di bawah suhu ini
+WATER_FREEZE_DURATION = 5.0 # Durasi air tetap membeku (detik)
 
 # UI
 MARGIN = 10          # jarak panel dari tepi layar

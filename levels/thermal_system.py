@@ -9,7 +9,8 @@ import math
 from engine.audio import get_audio
 from settings import (
     TILE_SIZE, COLOR_WATER, COLOR_ICE, 
-    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA, COLOR_OBSIDIAN
+    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA, COLOR_OBSIDIAN,
+    WATER_FREEZE_DURATION,
 )
 
 class LavaTile:
@@ -47,19 +48,28 @@ class WaterTile:
         self.is_frozen = False
         self.anim_offset = (x // TILE_SIZE) * 0.8
         self.steam_timer = 0.0
+        self.freeze_timer = 0.0
+        self.freeze_zone_active = False
 
     def freeze(self):
         if not self.is_frozen:
             self.is_frozen = True
+            self.freeze_timer = WATER_FREEZE_DURATION
             get_audio().play("freeze", cooldown=0.12)
 
     def melt(self):
         if self.is_frozen:
             self.is_frozen = False
+            self.freeze_timer = 0.0
             self.steam_timer = 0.8
             get_audio().play("melt", cooldown=0.12)
 
     def update(self, dt):
+        if self.is_frozen:
+            self.freeze_timer = max(0.0, self.freeze_timer - dt)
+            if self.freeze_timer <= 0.0:
+                self.melt()
+
         if self.steam_timer > 0.0:
             self.steam_timer = max(0.0, self.steam_timer - dt)
 
@@ -75,7 +85,7 @@ class WaterTile:
             )
             pygame.draw.rect(
                 ice_surf, 
-                (160, 225, 255, 230), 
+                COLOR_ICE, 
                 ice_surf.get_rect(), 
                 border_radius=3
             )
@@ -107,7 +117,7 @@ class WaterTile:
             )
             pygame.draw.rect(
                 water_surf, 
-                (30, 110, 230, 190), 
+                COLOR_WATER, 
                 water_surf.get_rect()
             )
             
@@ -131,11 +141,12 @@ class WaterTile:
 
 class FrozenBarrier:
     """Tembok Es / Sulur Beku yang menutup penuh lorong (tinggi 2 tile) dari lantai hingga atap."""
-    def __init__(self, x, y):
+    def __init__(self, x, y, tile_image):
         # menutup setinggi 2 tile.
         self.rect = pygame.FRect(x, y, TILE_SIZE, TILE_SIZE * 2)
         self.hp = 100.0
         self.is_destroyed = False
+        self.tile_image = tile_image
 
     def apply_heat(self, amount):
         if not self.is_destroyed:
@@ -150,24 +161,54 @@ class FrozenBarrier:
     def draw(self, surface, camera_offset, anim_time):
         if self.is_destroyed:
             return
-        ox, oy = camera_offset
-        draw_rect = pygame.Rect(self.rect.x - ox, self.rect.y - oy, self.rect.width, self.rect.height)
 
-        barrier_surf = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
+        ox, oy = camera_offset
+        draw_rect = pygame.Rect(
+            self.rect.x - ox,
+            self.rect.y - oy,
+            self.rect.width,
+            self.rect.height,
+        )
+
+        tile_height = self.tile_image.get_height()
+        for y in range(0, draw_rect.height, tile_height):
+            surface.blit(
+                self.tile_image,
+                (draw_rect.x, draw_rect.y + y),
+            )
+
+        ice_surf = pygame.Surface(
+            (draw_rect.width, draw_rect.height),
+            pygame.SRCALPHA,
+        )
+
         ratio = self.hp / 100.0
-        barrier_surf.fill((60, 160, 180, int(230 * ratio)))
-        pygame.draw.rect(barrier_surf, (190, 245, 255), barrier_surf.get_rect(), width=2, border_radius=4)
-        
-        # Garis pola akar sulur es membeku
-        pygame.draw.line(barrier_surf, (40, 90, 80), (6, 12), (26, draw_rect.height - 18), 3)
-        pygame.draw.line(barrier_surf, (40, 90, 80), (24, 24), (8, draw_rect.height - 28), 3)
-        
-        # Retakan saat dipanaskan Ignis
-        if ratio < 0.85:
-            pygame.draw.line(barrier_surf, (255, 255, 255), (10, 20), (22, 38), 2)
-            pygame.draw.line(barrier_surf, (255, 200, 120), (14, 50), (24, 65), 2)
-            
-        surface.blit(barrier_surf, draw_rect)
+        ice_surf.fill((100, 190, 255, int(180 * ratio)))
+
+        pygame.draw.rect(
+            ice_surf,
+            (180, 240, 255, 220),
+            ice_surf.get_rect(),
+            width=2,
+            border_radius=3,
+        )
+
+        pygame.draw.line(
+            ice_surf,
+            (255, 255, 255, 200),
+            (5, 5),
+            (15, 15),
+            2,
+        )
+        pygame.draw.line(
+            ice_surf,
+            (255, 255, 255, 180),
+            (draw_rect.width - 15, 5),
+            (draw_rect.width - 5, 15),
+            2,
+        )
+
+        surface.blit(ice_surf, draw_rect)
 
 class ThermalCrucible:
     """Altar Reaktor Termal: Ignis menahan Heat Stance, Cryo menahan Frost Cast."""
@@ -242,9 +283,10 @@ class ThermalCrucible:
             ])
 
 class ObsidianBarrier:
-    def __init__(self, x, y):
+    def __init__(self, x, y, tile_image):
         self.rect = pygame.FRect(x, y, TILE_SIZE, TILE_SIZE * 2)
         self.is_destroyed = False
+        self.tile_image = tile_image
 
     def destroy(self):
         if not self.is_destroyed:
@@ -263,30 +305,9 @@ class ObsidianBarrier:
             self.rect.height,
         )
 
-        barrier_surf = pygame.Surface(draw_rect.size, pygame.SRCALPHA)
-        barrier_surf.fill((*COLOR_OBSIDIAN, 240))
-
-        pygame.draw.rect(
-            barrier_surf,
-            (105, 100, 120),
-            barrier_surf.get_rect(),
-            width=2,
-            border_radius=4,
-        )
-
-        pygame.draw.line(
-            barrier_surf,
-            (65, 60, 75),
-            (6, 12),
-            (26, draw_rect.height - 18),
-            3,
-        )
-        pygame.draw.line(
-            barrier_surf,
-            (65, 60, 75),
-            (24, 24),
-            (8, draw_rect.height - 28),
-            3,
-        )
-
-        surface.blit(barrier_surf, draw_rect)
+        tile_height = self.tile_image.get_height()
+        for y in range(0, draw_rect.height, tile_height):
+            surface.blit(
+                self.tile_image, 
+                (draw_rect.x, draw_rect.y + y)
+            )

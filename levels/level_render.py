@@ -23,6 +23,7 @@ class Level:
             suffix = map_stem[5:].strip()
             if suffix.isdigit():
                 default_name = f"Level {suffix}"
+
         self.display_name = self.tilemap.data.properties.get(
             "display_name", default_name
         )
@@ -68,10 +69,18 @@ class Level:
                 )
 
             elif kind == "barrier":
-                self.barriers.append(FrozenBarrier(obj.x, obj.y))
+                _, tile_image = self._load_barrier_image(obj)
+                self.barriers.append(FrozenBarrier(obj.x, obj.y, tile_image))
 
             elif kind == "barrier_obsidian":
-                 self.obsidian_barriers.append(ObsidianBarrier(obj.x, obj.y))
+                gid, tile_image = self._load_barrier_image(obj)
+
+                if tile_image is None:
+                    raise ValueError(f"Could not load visual_gid {gid} on {obj.name!r}")
+
+                self.obsidian_barriers.append(
+                    ObsidianBarrier(obj.x, obj.y, tile_image)
+                )
 
             elif kind == "altar":
                 element = obj.properties.get("element")
@@ -124,14 +133,34 @@ class Level:
         if self.portal_rect.width <= 0 or self.portal_rect.height <= 0:
             raise ValueError("Tiled portal object must have a non-zero rectangle")
 
+    def _load_barrier_image(self, obj):
+        gid = obj.properties.get("visual_gid")
+        if gid is None:
+            raise ValueError(
+                f"Missing visual_gid property on Tiled object {obj.name!r}"
+            )
+
+        internal_gid = self.tilemap.data.register_gid(gid)
+        self.tilemap.data.reload_images()
+        tile_image = self.tilemap.data.get_tile_image_by_gid(internal_gid)
+        return gid, tile_image
+
     def update(self, dt, ignis, cryo):
         self.anim_time += dt
 
+        self._update_liquid_tiles(dt)
+        self._update_freezing(cryo)
+        self._update_heating(dt, ignis)
+        self._update_altars(dt, ignis, cryo)
+        self._update_portal_completion(ignis, cryo)
+
+    def _update_liquid_tiles(self, dt):
         for water in self.water_tiles:
             water.update(dt)
         for lava in self.lava_tiles:
             lava.update(dt)
 
+    def _update_freezing(self, cryo):
         if cryo.is_acting:
             freeze_zone = pygame.FRect(
                 cryo.physics.rect.x - 100,
@@ -149,11 +178,15 @@ class Level:
         else:
             freeze_zone = None
 
-        if freeze_zone is not None:
-            for water in self.water_tiles:
-                if freeze_zone.colliderect(water.rect):
-                    water.freeze()
+        for water in self.water_tiles:
+            in_freeze_zone = (
+                freeze_zone is not None and freeze_zone.colliderect(water.rect)
+            )
+            if in_freeze_zone and not water.freeze_zone_active:
+                water.freeze()
+            water.freeze_zone_active = in_freeze_zone
 
+    def _update_heating(self, dt, ignis):
         ignis_is_heating = ignis.is_acting or ignis.dash_timer > 0.0
         if ignis_is_heating:
             if ignis.physics.facing_right:
@@ -180,6 +213,7 @@ class Level:
                     melt_speed = 190.0 if ignis.is_acting else 300.0
                     barrier.apply_heat(melt_speed * dt)
 
+    def _update_altars(self, dt, ignis, cryo):
         ignis_channeling = bool(
             self.crucible_ignis
             and ignis.physics.rect.colliderect(self.crucible_ignis.rect)
@@ -205,6 +239,7 @@ class Level:
         ):
             self.puzzle_solved = True
 
+    def _update_portal_completion(self, ignis, cryo):
         if self.puzzle_solved and self.portal_rect:
             ignis_in = ignis.physics.rect.colliderect(self.portal_rect)
             cryo_in = cryo.physics.rect.colliderect(self.portal_rect)
@@ -299,7 +334,8 @@ class Level:
             surface.blit(portal_surf, (px - 12, py - 12))
 
     def draw_liquid(self, surface, camera_offset=(0, 0)):
-       for water in self.water_tiles:
+        for water in self.water_tiles:
             water.draw(surface, camera_offset, self.anim_time)
-       for lava in self.lava_tiles:
+
+        for lava in self.lava_tiles:
             lava.draw(surface, camera_offset)
