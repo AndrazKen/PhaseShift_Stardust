@@ -131,6 +131,7 @@
   <object id="154" name="Barrier_obsidian" x="288" y="512">
    <properties>
     <property name="kind" value="barrier_obsidian"/>
+    <property name="visual_gid" type="int" value="63"/>
    </properties>
    <point/>
   </object>

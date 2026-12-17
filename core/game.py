@@ -33,6 +33,11 @@ class Game:
             (SCREEN_WIDTH, SCREEN_HEIGHT),
             pygame.RESIZABLE | pygame.SCALED    
         )
+
+        # Game Icon
+        icon = pygame.image.load(os.path.join("assets", "sprites", "ignis", "walk.png"))
+        pygame.display.set_icon(icon)
+
         pygame.display.set_caption(TITLE)
         self.clock = pygame.time.Clock()
         self.running = False
