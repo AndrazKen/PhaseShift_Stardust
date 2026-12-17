@@ -178,10 +178,13 @@ class Level:
         else:
             freeze_zone = None
 
-        if freeze_zone is not None:
-            for water in self.water_tiles:
-                if freeze_zone.colliderect(water.rect):
-                    water.freeze()
+        for water in self.water_tiles:
+            in_freeze_zone = (
+                freeze_zone is not None and freeze_zone.colliderect(water.rect)
+            )
+            if in_freeze_zone and not water.freeze_zone_active:
+                water.freeze()
+            water.freeze_zone_active = in_freeze_zone
 
     def _update_heating(self, dt, ignis):
         ignis_is_heating = ignis.is_acting or ignis.dash_timer > 0.0

@@ -9,7 +9,8 @@ import math
 from engine.audio import get_audio
 from settings import (
     TILE_SIZE, COLOR_WATER, COLOR_ICE, 
-    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA, COLOR_OBSIDIAN
+    COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA, COLOR_OBSIDIAN,
+    WATER_FREEZE_DURATION,
 )
 
 class LavaTile:
@@ -47,19 +48,28 @@ class WaterTile:
         self.is_frozen = False
         self.anim_offset = (x // TILE_SIZE) * 0.8
         self.steam_timer = 0.0
+        self.freeze_timer = 0.0
+        self.freeze_zone_active = False
 
     def freeze(self):
         if not self.is_frozen:
             self.is_frozen = True
+            self.freeze_timer = WATER_FREEZE_DURATION
             get_audio().play("freeze", cooldown=0.12)
 
     def melt(self):
         if self.is_frozen:
             self.is_frozen = False
+            self.freeze_timer = 0.0
             self.steam_timer = 0.8
             get_audio().play("melt", cooldown=0.12)
 
     def update(self, dt):
+        if self.is_frozen:
+            self.freeze_timer = max(0.0, self.freeze_timer - dt)
+            if self.freeze_timer <= 0.0:
+                self.melt()
+
         if self.steam_timer > 0.0:
             self.steam_timer = max(0.0, self.steam_timer - dt)
 

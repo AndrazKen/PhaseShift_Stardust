@@ -43,7 +43,7 @@ Player 2 (Cryo, elemen es):
 * `Panah Kiri` / `Panah Kanan`: Bergerak ke kiri atau kanan
 * `Panah Atas`: Melompat
 * `Right Control` / `Right Shift`: Dash
-* `Panah Bawah`: Frost Cast (membekukan air menjadi es dan mengisi altar biru saat berada di darat)
+* `Panah Bawah`: Frost Cast (membekukan air menjadi es selama 5 detik dan mengisi altar biru saat berada di darat)
 
 Kontrol umum dan mode solo:
 * `M`: Beralih antara mode Co-op Lokal dan Solo Swap

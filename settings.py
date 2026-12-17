@@ -66,6 +66,7 @@ TEMP_AMBIENT = 20.0         # °C
 TEMP_FREEZE = 0.0           # Air -> Es
 TEMP_BOIL = 100.0           # Air -> Uap
 TEMP_MELT_OBSIDIAN = 200.0  # Lava membeku di bawah suhu ini
+WATER_FREEZE_DURATION = 5.0 # Durasi air tetap membeku (detik)
 
 # UI
 MARGIN = 10          # jarak panel dari tepi layar
