@@ -131,11 +131,12 @@ class WaterTile:
 
 class FrozenBarrier:
     """Tembok Es / Sulur Beku yang menutup penuh lorong (tinggi 2 tile) dari lantai hingga atap."""
-    def __init__(self, x, y):
+    def __init__(self, x, y, tile_image):
         # menutup setinggi 2 tile.
         self.rect = pygame.FRect(x, y, TILE_SIZE, TILE_SIZE * 2)
         self.hp = 100.0
         self.is_destroyed = False
+        self.tile_image = tile_image
 
     def apply_heat(self, amount):
         if not self.is_destroyed:
@@ -158,6 +159,13 @@ class FrozenBarrier:
             self.rect.width,
             self.rect.height,
         )
+
+        tile_height = self.tile_image.get_height()
+        for y in range(0, draw_rect.height, tile_height):
+            surface.blit(
+                self.tile_image,
+                (draw_rect.x, draw_rect.y + y),
+            )
 
         ice_surf = pygame.Surface(
             (draw_rect.width, draw_rect.height),
@@ -293,31 +301,3 @@ class ObsidianBarrier:
                 self.tile_image, 
                 (draw_rect.x, draw_rect.y + y)
             )
-
-        # barrier_surf = pygame.Surface(draw_rect.size, pygame.SRCALPHA)
-        # barrier_surf.fill((*COLOR_OBSIDIAN, 240))
-
-        # pygame.draw.rect(
-        #     barrier_surf,
-        #     (105, 100, 120),
-        #     barrier_surf.get_rect(),
-        #     width=2,
-        #     border_radius=4,
-        # )
-
-        # pygame.draw.line(
-        #     barrier_surf,
-        #     (65, 60, 75),
-        #     (6, 12),
-        #     (26, draw_rect.height - 18),
-        #     3,
-        # )
-        # pygame.draw.line(
-        #     barrier_surf,
-        #     (65, 60, 75),
-        #     (24, 24),
-        #     (8, draw_rect.height - 28),
-        #     3,
-        # )
-
-        # surface.blit(barrier_surf, draw_rect)

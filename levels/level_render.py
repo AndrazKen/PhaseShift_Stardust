@@ -68,12 +68,24 @@ class Level:
                 )
 
             elif kind == "barrier":
-                self.barriers.append(FrozenBarrier(obj.x, obj.y))
+                gid = obj.properties.get("visual_gid")
+
+                #Check if gid is None and raise an error if it is
+                if gid is None:
+                    raise ValueError(
+                        f"Missing visual_gid property on Tiled object {obj.name!r}"
+                    )
+                internal_gid = self.tilemap.data.register_gid(gid)
+                self.tilemap.data.reload_images()
+                tile_image = self.tilemap.data.get_tile_image_by_gid(internal_gid)
+
+                self.barriers.append(
+                    FrozenBarrier(obj.x, obj.y, tile_image)
+                )   
 
             elif kind == "barrier_obsidian":
                 gid = obj.properties.get("visual_gid")
-                print(f"Map: {self.map_path}, barrier GID: {gid}, terrain tile ID: {gid - 1 if gid is not None else None}")
-
+               
                 #Check if gid is None and raise an error if it is
                 if gid is None:
                     raise ValueError(
