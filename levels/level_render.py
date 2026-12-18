@@ -1,8 +1,10 @@
 """Reusable Tiled level loading and shared environmental puzzle behavior."""
 import math
+import os
 from pathlib import Path
 import pygame
 
+from engine.vfx import VFXSheet
 from levels.thermal_system import (
     FrozenBarrier,
     LavaTile,
@@ -11,6 +13,53 @@ from levels.thermal_system import (
     ObsidianBarrier,
 )
 from levels.tiled_map import TiledMap
+
+_ROOT_DIR = Path(__file__).resolve().parent.parent
+_SPRITES_DIR = _ROOT_DIR / "assets" / "sprites"
+_PORTAL_SHEET_CACHE = {}
+
+
+def _get_portal_sheets(scale=0.75):
+    """Memuat dan men-cache seluruh sprite sheet portal pada skala tertentu."""
+    if scale in _PORTAL_SHEET_CACHE:
+        return _PORTAL_SHEET_CACHE[scale]
+
+    specs = {
+        "locked": ("portal-locked-sheet.png", 96, 11),
+        "half-ignis": ("portal-half-ignis-sheet.png", 96, 11),
+        "half-cryo": ("portal-half-cryo-sheet.png", 96, 11),
+        "active": ("portal-active-sheet.png", 96, 11),
+        "opening": ("portal-opening-sheet.png", 43, 7),
+    }
+    raw_fw, raw_fh = 104, 112
+    raw_px, raw_py = 52, 98
+    scaled_w = max(1, int(round(raw_fw * scale)))
+    scaled_h = max(1, int(round(raw_fh * scale)))
+    scaled_pivot = (int(round(raw_px * scale)), int(round(raw_py * scale)))
+
+    sheets = {}
+    for state, (fname, total_frames, cols) in specs.items():
+        path = str(_SPRITES_DIR / fname)
+        sheet = VFXSheet(
+            path,
+            frame_size=(raw_fw, raw_fh),
+            total_frames=total_frames,
+            cols=cols,
+            fps=30,
+            pivot=scaled_pivot,
+        )
+        if sheet.frames:
+            if scale != 1.0:
+                sheet.frames = [
+                    pygame.transform.scale(f, (scaled_w, scaled_h))
+                    for f in sheet.frames
+                ]
+                sheet.fw = scaled_w
+                sheet.fh = scaled_h
+            sheets[state] = sheet
+
+    _PORTAL_SHEET_CACHE[scale] = sheets
+    return sheets
 
 
 class Level:
@@ -44,6 +93,8 @@ class Level:
         self.puzzle_solved = False
         self.level_completed = False
         self.anim_time = 0.0
+        self.portal_opening_timer = None
+        self.portal_sheets = _get_portal_sheets(scale=0.75)
 
         self._load_tiled_level()
 
@@ -147,6 +198,8 @@ class Level:
 
     def update(self, dt, ignis, cryo):
         self.anim_time += dt
+        if self.portal_opening_timer is not None:
+            self.portal_opening_timer += dt
 
         self._update_liquid_tiles(dt)
         self._update_freezing(cryo)
@@ -238,6 +291,7 @@ class Level:
             and self.crucible_cryo.is_fully_charged
         ):
             self.puzzle_solved = True
+            self.portal_opening_timer = 0.0
 
     def _update_portal_completion(self, ignis, cryo):
         if self.puzzle_solved and self.portal_rect:
@@ -297,41 +351,75 @@ class Level:
             self.crucible_cryo.draw(surface, camera_offset, self.anim_time)
 
         if self.portal_rect:
-            ox, oy = camera_offset
-            px = self.portal_rect.x - ox
-            py = self.portal_rect.y - oy
-            pw, ph = self.portal_rect.width, self.portal_rect.height
-            portal_surf = pygame.Surface((pw + 24, ph + 24), pygame.SRCALPHA)
+            self._draw_portal(surface, camera_offset)
 
-            if self.puzzle_solved:
-                spin = self.anim_time * 4.0
-                pygame.draw.ellipse(
-                    portal_surf,
-                    (180, 80, 255, 180),
-                    (4, 4, pw + 16, ph + 16),
-                )
-                rx = math.cos(spin) * 8
-                pygame.draw.ellipse(
-                    portal_surf,
-                    (255, 230, 100, 240),
-                    (12 + rx, 8, pw, ph),
-                    width=3,
-                )
-                pygame.draw.circle(
-                    portal_surf,
-                    (255, 255, 255),
-                    (portal_surf.get_width() // 2, portal_surf.get_height() // 2),
-                    8,
-                )
-            else:
-                pygame.draw.ellipse(
-                    portal_surf, (60, 50, 80, 120), (4, 4, pw + 16, ph + 16)
-                )
-                pygame.draw.ellipse(
-                    portal_surf, (100, 90, 120, 160), (12, 8, pw, ph), width=2
-                )
+    def _draw_portal(self, surface, camera_offset):
+        ox, oy = camera_offset
+        ignis_full = bool(self.crucible_ignis and self.crucible_ignis.is_fully_charged)
+        cryo_full = bool(self.crucible_cryo and self.crucible_cryo.is_fully_charged)
 
-            surface.blit(portal_surf, (px - 12, py - 12))
+        if self.puzzle_solved or (ignis_full and cryo_full):
+            state = "active"
+        elif ignis_full:
+            state = "half-ignis"
+        elif cryo_full:
+            state = "half-cryo"
+        else:
+            state = "locked"
+
+        sheet = self.portal_sheets.get(state)
+        if sheet and sheet.frames:
+            idx = int(self.anim_time * sheet.fps) % len(sheet.frames)
+            blit_x = self.portal_rect.centerx - sheet.pivot[0] - ox
+            blit_y = self.portal_rect.bottom - sheet.pivot[1] - oy
+            surface.blit(sheet.frames[idx], (blit_x, blit_y))
+
+            if self.portal_opening_timer is not None:
+                op_sheet = self.portal_sheets.get("opening")
+                if op_sheet and op_sheet.frames:
+                    op_idx = int(self.portal_opening_timer * op_sheet.fps)
+                    if op_idx < len(op_sheet.frames):
+                        op_x = self.portal_rect.centerx - op_sheet.pivot[0] - ox
+                        op_y = self.portal_rect.bottom - op_sheet.pivot[1] - oy
+                        surface.blit(op_sheet.frames[op_idx], (op_x, op_y))
+                    else:
+                        self.portal_opening_timer = None
+            return
+
+        px = self.portal_rect.x - ox
+        py = self.portal_rect.y - oy
+        pw, ph = self.portal_rect.width, self.portal_rect.height
+        portal_surf = pygame.Surface((pw + 24, ph + 24), pygame.SRCALPHA)
+
+        if self.puzzle_solved:
+            spin = self.anim_time * 4.0
+            pygame.draw.ellipse(
+                portal_surf,
+                (180, 80, 255, 180),
+                (4, 4, pw + 16, ph + 16),
+            )
+            rx = math.cos(spin) * 8
+            pygame.draw.ellipse(
+                portal_surf,
+                (255, 230, 100, 240),
+                (12 + rx, 8, pw, ph),
+                width=3,
+            )
+            pygame.draw.circle(
+                portal_surf,
+                (255, 255, 255),
+                (portal_surf.get_width() // 2, portal_surf.get_height() // 2),
+                8,
+            )
+        else:
+            pygame.draw.ellipse(
+                portal_surf, (60, 50, 80, 120), (4, 4, pw + 16, ph + 16)
+            )
+            pygame.draw.ellipse(
+                portal_surf, (100, 90, 120, 160), (12, 8, pw, ph), width=2
+            )
+
+        surface.blit(portal_surf, (px - 12, py - 12))
 
     def draw_liquid(self, surface, camera_offset=(0, 0)):
         for water in self.water_tiles:

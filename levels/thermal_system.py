@@ -4,14 +4,43 @@ Sistem Interaksi Fisika Termal Real-Time untuk Level 1:
 2. Tembok Sulur Beku (Frozen Barrier): Menutup lorong penuh dari lantai sampai atap.
 3. Reaktor Termal Ganda (Thermal Crucible): Mengisi daya altar dengan menahan Heat Stance dan Frost Cast.
 """
+import os
 import pygame
 import math
 from engine.audio import get_audio
+from engine.vfx import VFXSheet
 from settings import (
     TILE_SIZE, COLOR_WATER, COLOR_ICE, 
     COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW, COLOR_LAVA, COLOR_OBSIDIAN,
     WATER_FREEZE_DURATION,
 )
+
+_ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_SPRITES_DIR = os.path.join(_ROOT_DIR, "assets", "sprites")
+_ALTAR_SHEET_CACHE = {}
+
+
+def _get_altar_sheets(crucible_type):
+    """Memuat dan men-cache sprite sheet altar (idle, charging, full) per elemen."""
+    if crucible_type in _ALTAR_SHEET_CACHE:
+        return _ALTAR_SHEET_CACHE[crucible_type]
+
+    sheets = {}
+    for state in ("idle", "charging", "full"):
+        path = os.path.join(_SPRITES_DIR, f"altar-{crucible_type}-{state}-sheet.png")
+        sheet = VFXSheet(
+            path,
+            frame_size=(96, 96),
+            total_frames=96,
+            cols=10,
+            fps=30,
+            pivot=(48, 82),
+        )
+        if sheet.frames:
+            sheets[state] = sheet
+
+    _ALTAR_SHEET_CACHE[crucible_type] = sheets
+    return sheets
 
 class LavaTile:
     """Lava berbahaya yang dapat ditempatkan sebagai objek titik atau persegi panjang."""
@@ -218,6 +247,7 @@ class ThermalCrucible:
         self.charge = 0.0
         self.is_fully_charged = False
         self.is_channeling = False
+        self.sheets = _get_altar_sheets(crucible_type)
 
     def update(self, dt, player_channeling):
         self.is_channeling = player_channeling
@@ -242,9 +272,28 @@ class ThermalCrucible:
 
     def draw(self, surface, camera_offset, anim_time):
         ox, oy = camera_offset
-        draw_rect = pygame.Rect(self.rect.x - ox, self.rect.y - oy, self.rect.width, self.rect.height)
-
         color = COLOR_IGNIS_GLOW if self.type == "ignis" else COLOR_CRYO_GLOW
+
+        state = "full" if self.is_fully_charged else ("charging" if self.is_channeling else "idle")
+        sheet = self.sheets.get(state)
+        if sheet and sheet.frames:
+            idx = int(anim_time * sheet.fps) % len(sheet.frames)
+            frame = sheet.frames[idx]
+            blit_x = self.rect.centerx - sheet.pivot[0] - ox
+            blit_y = self.rect.bottom - sheet.pivot[1] - oy
+            surface.blit(frame, (blit_x, blit_y))
+
+            if 0.0 < self.charge < 100.0:
+                bar_w = 36
+                bar_x = int(self.rect.centerx - ox - bar_w // 2)
+                bar_y = int(self.rect.bottom - oy + 2)
+                pygame.draw.rect(surface, (15, 18, 25), (bar_x, bar_y, bar_w, 4))
+                fill_w = int(bar_w * (self.charge / 100.0))
+                if fill_w > 0:
+                    pygame.draw.rect(surface, color, (bar_x, bar_y, fill_w, 4))
+            return
+
+        draw_rect = pygame.Rect(self.rect.x - ox, self.rect.y - oy, self.rect.width, self.rect.height)
         base_color = (45, 25, 20) if self.type == "ignis" else (20, 35, 50)
 
         pygame.draw.rect(surface, base_color, draw_rect, border_radius=3)

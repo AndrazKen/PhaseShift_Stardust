@@ -11,7 +11,8 @@ from engine.sprite_animator import SpriteAnimator
 from engine.vfx import VFXManager, VFXSheet
 from settings import (
     COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW,
-    COLOR_IGNIS_BODY, COLOR_CRYO_BODY
+    COLOR_IGNIS_BODY, COLOR_CRYO_BODY,
+    INITIAL_LIVES,
 )
 
 class CharacterType:
@@ -65,6 +66,10 @@ class Player:
         self.action_timer = 0.0
         self.action_duration = 0.40
         
+        # Sistem Nyawa
+        self.max_lives = INITIAL_LIVES
+        self.lives = self.max_lives
+
         # Efek visual
         self.glow_color = COLOR_IGNIS_GLOW if char_type == CharacterType.IGNIS else COLOR_CRYO_GLOW
         self.body_color = COLOR_IGNIS_BODY if char_type == CharacterType.IGNIS else COLOR_CRYO_BODY
@@ -99,6 +104,15 @@ class Player:
                 support_flip=True,
             ),
         )
+
+    def lose_life(self):
+        """Mengurangi 1 nyawa karakter dan mengembalikan sisa nyawa."""
+        self.lives = max(0, self.lives - 1)
+        return self.lives
+
+    def reset_lives(self):
+        """Mengembalikan nyawa karakter ke jumlah awal."""
+        self.lives = self.max_lives
 
     def trigger_dash(self):
         """Memicu gerakan dash cepat ke arah karakter menghadap."""

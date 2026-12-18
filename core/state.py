@@ -5,6 +5,7 @@ from entities.player import CharacterType
 
 class ScreenState:
     MENU = "menu"
+    LEVEL_SELECT = "level_select"
     PLAYING = "playing"
 
 class GameMode:

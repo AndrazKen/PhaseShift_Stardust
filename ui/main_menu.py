@@ -193,12 +193,16 @@ class MainMenu:
         self.frosts = [{"x": 360 + i * 38, "y": 50 + (i % 4) * 30, "vy": 20 + (i % 3) * 8} for i in range(7)]
 
         self.btn_start = _MenuButton(
-            (80, 314, 396, 54), "Mulai Level 1", "START",
+            (80, 300, 396, 50), "Mulai Level 1", "START",
             self.panel_gold, self.panel_gold, ACCENT_GOLD,
+        )
+        self.btn_levels = _MenuButton(
+            (80, 360, 396, 44), "Pilih Level", "LEVEL_SELECT",
+            self.panel_main, self.panel_cyan, COLOR_TITLE,
         )
         sel_idx = 0 if current_mode == GameMode.COOP_LOCAL else 1
         self.mode_selector = _ModeSelector(
-            (80, 384, 396, 46),
+            (80, 414, 396, 44),
             [GameMode.COOP_LOCAL, GameMode.SOLO_SWAP],
             ["2-Player Co-op", "1-Player Solo Swap"],
             self.panel_main,
@@ -206,10 +210,10 @@ class MainMenu:
             selected_idx=sel_idx,
         )
         self.btn_quit = _MenuButton(
-            (80, 444, 396, 44), "Keluar", "QUIT",
+            (80, 468, 396, 44), "Keluar", "QUIT",
             self.panel_main, self.panel_main, DANGER_TEXT,
         )
-        self.controls = [self.btn_start, self.mode_selector, self.btn_quit]
+        self.controls = [self.btn_start, self.btn_levels, self.mode_selector, self.btn_quit]
         self.focus_idx = 0
         self._sync_focus()
 
@@ -258,7 +262,7 @@ class MainMenu:
                     self.focus_idx = (self.focus_idx - 1) % len(self.controls)
                     self._sync_focus()
                     get_audio().play("ui_click")
-                elif event.key in (pygame.K_LEFT, pygame.K_RIGHT) and self.focus_idx == 1:
+                elif event.key in (pygame.K_LEFT, pygame.K_RIGHT) and self.controls[self.focus_idx] is self.mode_selector:
                     self.mode_selector.toggle()
                     get_audio().play("ui_click")
                 elif event.key == pygame.K_m:
@@ -275,7 +279,7 @@ class MainMenu:
 
             if self.mode_selector.handle_event(event):
                 get_audio().play("ui_click")
-            for btn in (self.btn_start, self.btn_quit):
+            for btn in (self.btn_start, self.btn_levels, self.btn_quit):
                 res = btn.handle_event(event)
                 if res:
                     get_audio().play("ui_confirm")
@@ -285,6 +289,7 @@ class MainMenu:
     def update(self, dt):
         self.anim_time += dt
         self.btn_start.update(dt)
+        self.btn_levels.update(dt)
         self.btn_quit.update(dt)
 
         for e in self.embers:
@@ -361,10 +366,11 @@ class MainMenu:
         screen.blit(sub2, (80, 256))
 
         self.btn_start.draw(screen, self.font_main, self.ornament_diamond)
+        self.btn_levels.draw(screen, self.font_main, self.ornament_diamond)
         self.mode_selector.draw(screen, self.font_main)
         self.btn_quit.draw(screen, self.font_main, self.ornament_diamond)
 
-        info_y = 508
+        info_y = 528
         if self.icon_players:
             screen.blit(self.icon_players, (80, info_y))
             ix = 80 + self.icon_players.get_width() + 10
@@ -377,7 +383,7 @@ class MainMenu:
         )
         screen.blit(mode_note, (ix, info_y + 2))
         nav_note = self.font_hud.render("Atas/Bawah: pilih | Kiri/Kanan: mode | Enter: konfirmasi", True, TEXT_MUTED)
-        screen.blit(nav_note, (80, 538))
+        screen.blit(nav_note, (80, 558))
 
         # Kolom Kanan: Diorama Karakter & Kontrol
         panel_rect = self.panel_main.draw(screen, 558, 106, 642, 502)

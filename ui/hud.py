@@ -12,7 +12,7 @@ from settings import (
     SCREEN_WIDTH, SCREEN_HEIGHT,
     COLOR_IGNIS_GLOW, COLOR_CRYO_GLOW,
     MARGIN, HEADER_Y, HEADER_H, FOOTER_H, FOOTER_GAP, PAD_X,
-    COLOR_TITLE, COLOR_MODE, COLOR_STATS
+    COLOR_TITLE, COLOR_MODE, COLOR_STATS, INITIAL_LIVES
 )
 from core.state import GameMode
 from ui.ui_assets import Panel, load_image
@@ -59,8 +59,10 @@ class HUD:
         self.stats_panel_w = stats_sample.get_width() + PAD_X * 2
 
     # ------------------------------------------------------------------
-    def draw(self, screen, current_mode, active_solo_char, elapsed_time, death_count, fps, level):
+    def draw(self, screen, current_mode, active_solo_char, elapsed_time, death_count, fps, level,
+             ignis_lives=INITIAL_LIVES, cryo_lives=INITIAL_LIVES):
         self._draw_header(screen, current_mode, elapsed_time, death_count, fps, level)
+        self._draw_lives(screen, ignis_lives, cryo_lives)
         self._draw_footer(screen, current_mode, active_solo_char)
         self._draw_puzzle_hint(screen, level)
 
@@ -115,6 +117,63 @@ class HUD:
         stats_rect = self.panel.draw(screen, stats_x, y, self.stats_panel_w, h)
         screen.blit(stats_lbl, (stats_rect.centerx - stats_lbl.get_width() // 2,
                                 self._center_y(stats_rect, stats_lbl)))
+
+    def _draw_lives(self, screen, ignis_lives, cryo_lives):
+        """Menampilkan indikator nyawa Ignis (kiri atas) dan Cryo (kanan atas) di bawah header."""
+        y = HEADER_Y + HEADER_H + 8
+        h = 30
+        pip_size = 12
+        pip_gap = 6
+        pips_w = INITIAL_LIVES * pip_size + (INITIAL_LIVES - 1) * pip_gap
+
+        # Ignis lives (kiri)
+        ignis_lbl = self.font_hud.render("IGNIS", True, COLOR_IGNIS_GLOW)
+        ignis_w = PAD_X * 2 + ignis_lbl.get_width() + 10 + pips_w
+        ignis_rect = self.panel.draw(screen, MARGIN, y, ignis_w, h)
+        screen.blit(ignis_lbl, (ignis_rect.x + PAD_X, self._center_y(ignis_rect, ignis_lbl)))
+        self._draw_life_pips(
+            screen,
+            ignis_rect.x + PAD_X + ignis_lbl.get_width() + 10,
+            ignis_rect.centery,
+            ignis_lives,
+            COLOR_IGNIS_GLOW,
+            pip_size,
+            pip_gap,
+        )
+
+        # Cryo lives (kanan)
+        cryo_lbl = self.font_hud.render("CRYO", True, COLOR_CRYO_GLOW)
+        cryo_w = PAD_X * 2 + cryo_lbl.get_width() + 10 + pips_w
+        cryo_rect = self.panel.draw(screen, SCREEN_WIDTH - MARGIN - cryo_w, y, cryo_w, h)
+        screen.blit(cryo_lbl, (cryo_rect.x + PAD_X, self._center_y(cryo_rect, cryo_lbl)))
+        self._draw_life_pips(
+            screen,
+            cryo_rect.x + PAD_X + cryo_lbl.get_width() + 10,
+            cryo_rect.centery,
+            cryo_lives,
+            COLOR_CRYO_GLOW,
+            pip_size,
+            pip_gap,
+        )
+
+    @staticmethod
+    def _draw_life_pips(screen, start_x, center_y, current_lives, color, size, gap):
+        """Menggambar ikon kristal/permata nyawa (terisi = aktif, redup = hilang)."""
+        half = size // 2
+        for i in range(INITIAL_LIVES):
+            cx = start_x + i * (size + gap) + half
+            pts = [
+                (cx, center_y - half),
+                (cx + half, center_y),
+                (cx, center_y + half),
+                (cx - half, center_y),
+            ]
+            if i < current_lives:
+                pygame.draw.polygon(screen, color, pts)
+                pygame.draw.polygon(screen, (255, 255, 255), pts, width=1)
+            else:
+                pygame.draw.polygon(screen, (40, 45, 60), pts)
+                pygame.draw.polygon(screen, (75, 82, 105), pts, width=1)
 
     # ------------------------------------------------------------------
     def _footer_rect_args(self):

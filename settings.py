@@ -55,6 +55,9 @@ JUMP_FORCE = -570.0         # Daya lompat responsif (mampu melompati hingga 3 ti
 COYOTE_TIME = 0.12          # Toleransi melompat setelah lepas tebing (detik)
 JUMP_BUFFER_TIME = 0.10     # Toleransi menekan lompat sebelum mendarat (detik)
 
+# Pengaturan Nyawa Karakter
+INITIAL_LIVES = 4
+
 # =========================
 # MEKANIK TERMODINAMIKA
 # =========================

@@ -21,8 +21,10 @@ from gameplay.hazards import HazardSystem
 from gameplay.mechanics import SynergySystem
 from ui.hud import HUD
 from ui.main_menu import MainMenu
+from ui.level_select import LevelSelectMenu
 from ui.toast import ToastManager
 from ui.victory_modal import VictoryModal
+from ui.game_over_modal import GameOverModal
 
 class Game:
     def __init__(self):
@@ -82,18 +84,28 @@ class Game:
         self.hud = HUD(self.font_main, self.font_title, self.font_hud)
         self.toast = ToastManager(self.font_main)
         self.victory_modal = VictoryModal(self.font_banner, self.font_sub, self.font_main, self.font_hud)
+        self.game_over_modal = GameOverModal(self.font_banner, self.font_sub, self.font_main, self.font_hud)
 
         # Status Gameplay
         self.screen_state = ScreenState.MENU
         self.current_mode = GameMode.COOP_LOCAL
         self.active_solo_char = CharacterType.IGNIS
         self.shockwave_flash = 0.0
+        self.game_over = False
+        self.game_over_reason = ""
         self.main_menu = MainMenu(
             self.font_main,
             self.font_title,
             self.font_hud,
             self.font_sub,
             self.current_mode,
+        )
+        self.level_select_menu = LevelSelectMenu(
+            self.level_paths,
+            self.font_main,
+            self.font_title,
+            self.font_hud,
+            self.font_sub,
         )
 
     def _reset_character(self, character, spawn_pos):
@@ -115,9 +127,9 @@ class Game:
         character.dash_trails.clear()
 
     def trigger_death(self, character, particles_color, reason_text):
-        """Menangani eliminasi karakter dan respawn."""
+        """Menangani eliminasi karakter, pengurangan nyawa, dan respawn atau Game Over."""
         self.stats.record_death()
-        self.toast.show(reason_text, 3.0)
+        remaining_lives = character.lose_life()
         get_audio().play("death_burst")
 
         self.particle_manager.spawn_death_burst(
@@ -127,6 +139,14 @@ class Game:
             count=25
         )
 
+        if remaining_lives <= 0:
+            char_name = "IGNIS" if character.char_type == CharacterType.IGNIS else "CRYO"
+            self.game_over = True
+            self.game_over_reason = f"{char_name} KEHABISAN NYAWA!"
+            get_audio().stop_all_loops()
+            return
+
+        self.toast.show(f"{reason_text} (Sisa Nyawa: {remaining_lives})", 3.0)
         spawn_pos = (
             self.level.spawn_ignis
             if character.char_type == CharacterType.IGNIS
@@ -140,6 +160,8 @@ class Game:
         get_audio().stop_all_loops()
         self.level_map_path = map_path
         self.level = Level(self.level_map_path)
+        self.ignis.reset_lives()
+        self.cryo.reset_lives()
         self._reset_character(self.ignis, self.level.spawn_ignis)
         self._reset_character(self.cryo, self.level.spawn_cryo)
         self.camera.world_width = self.level.tilemap.world_width
@@ -149,6 +171,8 @@ class Game:
         self.particle_manager.clear()
         self.vfx_manager.clear()
         self.shockwave_flash = 0.0
+        self.game_over = False
+        self.game_over_reason = ""
 
     def reset_level(self):
         """Mereset level aktif dan mengembalikan pemain ke titik spawn."""
@@ -272,7 +296,9 @@ class Game:
             self.stats.elapsed_time,
             self.stats.death_count,
             self.clock.get_fps(),
-            self.level
+            self.level,
+            self.ignis.lives,
+            self.cryo.lives,
         )
         self.toast.draw(self.screen, SCREEN_WIDTH)
 
@@ -289,6 +315,16 @@ class Game:
                 # Tampilkan jika ada next level
                 self.current_level_index + 1 < len(self.level_paths)
             )
+        elif self.game_over:
+            self.game_over_modal.draw(
+                self.screen,
+                SCREEN_WIDTH,
+                SCREEN_HEIGHT,
+                self.stats.elapsed_time,
+                self.stats.death_count,
+                self.level.display_name,
+                self.game_over_reason,
+            )
 
         pygame.display.flip()
 
@@ -303,14 +339,40 @@ class Game:
                 if action == "QUIT":
                     self.running = False
                     break
+                if action == "LEVEL_SELECT":
+                    self.level_select_menu.selected_index = self.current_level_index
+                    self.screen_state = ScreenState.LEVEL_SELECT
+                    continue
                 if action == "START":
                     self.current_mode = self.main_menu.selected_mode
-                    self.reset_level()
+                    self.current_level_index = 0
+                    self.load_level(self.level_paths[0])
+                    self.stats.reset()
                     self.screen_state = ScreenState.PLAYING
                     continue
 
                 self.main_menu.update(dt)
                 self.main_menu.draw(self.screen)
+                pygame.display.flip()
+                continue
+
+            if self.screen_state == ScreenState.LEVEL_SELECT:
+                action, level_idx = self.level_select_menu.handle_events(pygame.event.get())
+                if action == "QUIT":
+                    self.running = False
+                    break
+                if action == "BACK":
+                    self.screen_state = ScreenState.MENU
+                    continue
+                if action == "START_LEVEL":
+                    self.current_mode = self.main_menu.selected_mode
+                    self.current_level_index = level_idx
+                    self.load_level(self.level_paths[level_idx])
+                    self.stats.reset()
+                    self.screen_state = ScreenState.PLAYING
+                    continue
+
+                self.level_select_menu.draw(self.screen)
                 pygame.display.flip()
                 continue
 
@@ -375,7 +437,7 @@ class Game:
                 )
                 get_audio().play("swap")
 
-            if not self.level.level_completed:
+            if not self.level.level_completed and not self.game_over:
                 self.update(dt, ignis_cmd, cryo_cmd)
             self.render()
 
