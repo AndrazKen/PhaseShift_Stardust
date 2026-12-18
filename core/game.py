@@ -49,8 +49,22 @@ class Game:
         self.font_banner = pygame.font.SysFont("Segoe UI, Arial", 32, bold=True)
         self.font_sub = pygame.font.SysFont("Segoe UI, Arial", 18)
 
-        # Inisialisasi Level & Entitas
+        # Inisialisasi Level, Entitas dan Music
         self.level_paths = [LEVEL_1_MAP_PATH, LEVEL_2_MAP_PATH, LEVEL_3_MAP_PATH, LEVEL_4_MAP_PATH, LEVEL_5_MAP_PATH]
+
+        music_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "assets",
+            "musics",
+        )
+        self.level_music = {
+            LEVEL_1_MAP_PATH: os.path.join(music_dir, "580898__bloodpixelhero__in-game.wav"),
+            LEVEL_2_MAP_PATH: os.path.join(music_dir, "580898__bloodpixelhero__in-game.wav"),
+            LEVEL_3_MAP_PATH: os.path.join(music_dir, "250754__cebuana__one.mp3"),
+            LEVEL_4_MAP_PATH: os.path.join(music_dir, "476893__bloodpixelhero__chiptune-music.wav"),
+            LEVEL_5_MAP_PATH: os.path.join(music_dir, "434856__emceeciscokid__retro-last-level-video-game-loop.wav")
+        }
+        
         self.current_level_index = 0
         self.level_map_path = self.level_paths[self.current_level_index]
 
@@ -96,6 +110,12 @@ class Game:
             self.current_mode,
         )
 
+    def play_level_music(self, map_path):
+        track_path = self.level_music[map_path]
+        pygame.mixer.music.load(track_path)
+        pygame.mixer.music.set_volume(MUSIC_VOLUME) # Volume music
+        pygame.mixer.music.play(-1) # Looping Music sampai track lain ke-load 
+
     def _reset_character(self, character, spawn_pos):
         """Mengembalikan posisi dan status aksi karakter ke kondisi awal."""
         character.physics.rect.x, character.physics.rect.y = spawn_pos
@@ -139,15 +159,22 @@ class Game:
         """Memuat map Tiled lain dengan sistem level dan gameplay yang sama."""
         get_audio().stop_all_loops()
         self.level_map_path = map_path
+        self.play_level_music(map_path)
         self.level = Level(self.level_map_path)
+
         self._reset_character(self.ignis, self.level.spawn_ignis)
         self._reset_character(self.cryo, self.level.spawn_cryo)
+
         self.camera.world_width = self.level.tilemap.world_width
         self.camera.world_height = self.level.tilemap.world_height
+
         self.camera.x = self.camera.y = 0.0
         self.camera.target_x = self.camera.target_y = 0.0
+
         self.particle_manager.clear()
+
         self.vfx_manager.clear()
+
         self.shockwave_flash = 0.0
 
     def reset_level(self):
