@@ -13,6 +13,11 @@ TITLE = "PhaseShift"
 # Ukuran Tile Grid
 TILE_SIZE = 32
 
+#========================
+# MUSIC
+#========================
+MUSIC_VOLUME = 0.4
+
 # =========================
 # PALET WARNA (RGB)
 # =========================
@@ -84,9 +89,3 @@ COLOR_MODE = (100, 220, 255)
 COLOR_STATS = (235, 240, 250)
 
 CARD_W, CARD_H = 580, 290
-
-# =========================
-# NETWORK MULTIPLAYER
-# =========================
-DEFAULT_PORT = 7777
-MAX_PACKET_SIZE = 1024
