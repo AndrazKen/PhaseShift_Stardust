@@ -82,5 +82,6 @@ Sinergi spesial (Thermal Shockwave):
 * “In game” by BloodPixelHero
 * “One.mp3” by Cebuana
 * “chiptune music.wav” by BloodPixelHero
+* "retro last level video game loop" by emceeciscokid
 
 Semua diambil dari <https://freesound.org>
