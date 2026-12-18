@@ -2,7 +2,7 @@
 
 # PhaseShift (Thermodynamic Duo Platformer)
 
-Game platformer berbasis fisika termal dinamis (*Thermodynamic Flux*) yang dibuat menggunakan Python dan Pygame tanpa game engine.
+Game platformer berbasis fisika termal dinamis yang dibuat menggunakan Python dan Pygame tanpa game engine.
 
 ## Kelompok Stardust
 
