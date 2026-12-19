@@ -185,9 +185,12 @@ class Game:
         get_audio().stop_all_loops()
         self.level_map_path = map_path
         self.play_level_music(map_path)
+
         self.level = Level(self.level_map_path)
+        
         self.ignis.reset_lives()
         self.cryo.reset_lives()
+
         self._reset_character(self.ignis, self.level.spawn_ignis)
         self._reset_character(self.cryo, self.level.spawn_cryo)
 

@@ -1,7 +1,7 @@
 """
 Manajemen mode dan status permainan PhaseShift.
 """
-from entities.player import CharacterType
+#from entities.player import CharacterType
 
 class ScreenState:
     MENU = "menu"
